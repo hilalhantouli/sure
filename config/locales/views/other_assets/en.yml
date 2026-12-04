@@ -7,3 +7,29 @@ en:
     new:
       title: Enter asset details
       balance_tracking_info: "Other Assets are tracked via manual valuations using 'New Balance', not transactions. Cashflow will not affect the account balance."
+    form:
+      subtype_label: Asset type
+      subtype_prompt: Select asset type
+      subtype_none: None
+    subtypes:
+      gold_savings:
+        short: Gold
+        long: Gold Savings (bars, coins)
+      silver_savings:
+        short: Silver
+        long: Silver Savings
+      worn_jewelry:
+        short: Worn Jewelry
+        long: Jewelry (worn)
+      hoarded_jewelry:
+        short: Stored Jewelry
+        long: Jewelry (stored or kept as savings)
+      collectibles:
+        short: Collectibles
+        long: Collectibles
+      receivable:
+        short: Receivable
+        long: Money Owed to Me
+      inventory:
+        short: Inventory
+        long: Trade Inventory

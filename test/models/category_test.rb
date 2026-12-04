@@ -286,4 +286,20 @@ class CategoryTest < ActiveSupport::TestCase
 
     assert_equal [ c ], result.to_a
   end
+
+  test "bootstrap creates the Zakat default category" do
+    family = families(:empty)
+
+    family.categories.bootstrap!
+
+    zakat = family.categories.zakat.sole
+    assert_equal "Zakat", zakat.name
+    assert_equal "hand-coins", zakat.lucide_icon
+  end
+
+  test "zakat scope matches only the Zakat category" do
+    zakat = @family.categories.create!(name: "Zakat", color: "#0f766e")
+
+    assert_equal [ zakat ], @family.categories.zakat.to_a
+  end
 end

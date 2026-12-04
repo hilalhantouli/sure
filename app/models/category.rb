@@ -50,6 +50,9 @@ class Category < ApplicationRecord
   # was created, which can be any member's (transfer fees create it under the
   # request's locale), so every supported locale's name counts.
   scope :fees, -> { where(name: LanguagesHelper::SUPPORTED_LOCALES.map { |locale| I18n.t(FEES_NAME_KEY, locale: locale) }.uniq) }
+  # The default Zakat category, matched by name the same way as Fees. Payments
+  # in it count as zakat paid on the zakat page.
+  scope :zakat, -> { where(name: LanguagesHelper::SUPPORTED_LOCALES.map { |locale| I18n.t(ZAKAT_NAME_KEY, locale: locale) }.uniq) }
   # Legacy scopes - classification removed; these now return all categories
   scope :incomes, -> { all }
   scope :expenses, -> { all }
@@ -116,6 +119,7 @@ class Category < ApplicationRecord
   OTHER_INVESTMENTS_NAME_KEY = "models.category.other_investments"
   INVESTMENT_CONTRIBUTIONS_NAME_KEY = "models.category.investment_contributions"
   FEES_NAME_KEY = "models.category.defaults.fees"
+  ZAKAT_NAME_KEY = "models.category.defaults.zakat"
   DEFAULT_CATEGORY_TRANSLATION_KEYS = %w[
     income
     food_and_drink
@@ -138,6 +142,7 @@ class Category < ApplicationRecord
     services
     fees
     savings_and_investments
+    zakat
   ].freeze
 
   class Group
@@ -347,6 +352,7 @@ class Category < ApplicationRecord
           [ I18n.t("models.category.defaults.services"),              "#7c3aed", "briefcase" ],
           [ I18n.t("models.category.defaults.fees"),                  "#6b7280", "receipt" ],
           [ I18n.t("models.category.defaults.savings_and_investments"), "#059669", "piggy-bank" ],
+          [ I18n.t(ZAKAT_NAME_KEY),                                   "#0f766e", "hand-coins" ],
           [ investment_contributions_name,                       "#0d9488", "trending-up" ]
         ]
       end

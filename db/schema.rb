@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_01_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_100100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -3172,6 +3172,45 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_120000) do
     t.index ["status"], name: "index_wise_items_on_status"
   end
 
+  create_table "zakat_account_settings", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "zakat_profile_id", null: false
+    t.uuid "account_id", null: false
+    t.string "intent"
+    t.string "acquisition_method"
+    t.string "new_intent"
+    t.string "debtor_status"
+    t.date "intent_changed_on"
+    t.boolean "withdrawable"
+    t.decimal "zakatable_percent", precision: 5, scale: 2
+    t.decimal "company_zakatable_percent", precision: 5, scale: 2
+    t.decimal "weight_grams", precision: 12, scale: 3
+    t.integer "karat"
+    t.integer "purity"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_zakat_account_settings_on_account_id"
+    t.index ["zakat_profile_id", "account_id"], name: "idx_on_zakat_profile_id_account_id_a851eb14f0", unique: true
+    t.check_constraint "company_zakatable_percent IS NULL OR company_zakatable_percent >= 0::numeric AND company_zakatable_percent <= 100::numeric", name: "chk_zakat_account_settings_company_zakatable_percent"
+    t.check_constraint "weight_grams IS NULL OR weight_grams >= 0::numeric", name: "chk_zakat_account_settings_weight_grams"
+    t.check_constraint "zakatable_percent IS NULL OR zakatable_percent >= 0::numeric AND zakatable_percent <= 100::numeric", name: "chk_zakat_account_settings_zakatable_percent"
+  end
+
+  create_table "zakat_profiles", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "user_id", null: false
+    t.string "madhhab", default: "shafii", null: false
+    t.string "nisab_basis", default: "gold", null: false
+    t.decimal "gold_price_per_gram", precision: 19, scale: 4
+    t.decimal "silver_price_per_gram", precision: 19, scale: 4
+    t.string "price_currency"
+    t.date "hawl_start_date"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id"], name: "index_zakat_profiles_on_user_id", unique: true
+    t.check_constraint "gold_price_per_gram IS NULL OR gold_price_per_gram >= 0::numeric", name: "chk_zakat_profiles_gold_price"
+    t.check_constraint "nisab_basis::text = ANY (ARRAY['gold'::character varying, 'silver'::character varying]::text[])", name: "chk_zakat_profiles_nisab_basis"
+    t.check_constraint "silver_price_per_gram IS NULL OR silver_price_per_gram >= 0::numeric", name: "chk_zakat_profiles_silver_price"
+  end
+
   add_foreign_key "account_providers", "accounts", on_delete: :cascade
   add_foreign_key "account_shares", "accounts"
   add_foreign_key "account_shares", "users"
@@ -3385,4 +3424,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_120000) do
   add_foreign_key "weekly_cleanup_runs", "users", on_delete: :cascade
   add_foreign_key "wise_accounts", "wise_items", on_delete: :cascade
   add_foreign_key "wise_items", "families"
+  add_foreign_key "zakat_account_settings", "accounts", on_delete: :cascade
+  add_foreign_key "zakat_account_settings", "zakat_profiles", on_delete: :cascade
+  add_foreign_key "zakat_profiles", "users", on_delete: :cascade
 end

@@ -1,0 +1,6 @@
+family_admin:
+  user: family_admin
+  madhhab: shafii
+  nisab_basis: gold
+  gold_price_per_gram: 100
+  silver_price_per_gram: 1.2

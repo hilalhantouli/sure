@@ -201,7 +201,35 @@ class Zakat::CalculatorTest < ActiveSupport::TestCase
     assert_equal 0, line(worn).zakatable_amount
     assert_equal 87.5, gold.wealth_today
     assert_equal :due, gold.status
-    assert_equal 225, result.due
+    assert_equal 218.75, result.due, "2.5% of 87.5 g x 100 per gram (spec 4.7)"
+  end
+
+  test "weighed gold is valued at pure grams times the price, not the balance" do
+    gold = account(OtherAsset, "gold_savings")
+    setting(gold, weight_grams: 100, karat: 24)
+    balance(gold, 400, 1)
+
+    assert_equal 10_000, line(gold).zakatable_amount
+    assert_equal 250, result.due
+  end
+
+  test "money collected from an insolvent debtor raises an alert" do
+    receivable = account(OtherAsset, "receivable")
+    setting(receivable, debtor_status: "insolvent")
+    balance(receivable, 400, 5000)
+    balance(receivable, 20, 3000)
+
+    alert = result.alerts.find { |a| a.key == :receivable_collected }
+    assert_equal receivable, alert.params[:account]
+    assert_equal 2000, alert.params[:amount]
+  end
+
+  test "no collection alert while the insolvent receivable is unchanged" do
+    receivable = account(OtherAsset, "receivable")
+    setting(receivable, debtor_status: "insolvent")
+    balance(receivable, 400, 5000)
+
+    assert result.alerts.none? { |a| a.key == :receivable_collected }
   end
 
   test "gold without a weight uses its money value at today's price" do
@@ -320,6 +348,19 @@ class Zakat::CalculatorTest < ActiveSupport::TestCase
     assert_equal 12, result.monthly.size
     assert_equal @today.beginning_of_month, result.monthly.last.month
     assert_equal 10_000, result.monthly.last.wealth[:cash]
+  end
+
+  test "balances are updating while an account or the family syncs" do
+    account = cash(10_000, since: 400)
+    calculator = Zakat::Calculator.new(user: @user, profile: @profile)
+    assert_not calculator.balances_updating?
+
+    sync = Sync.create!(syncable: account)
+    assert Zakat::Calculator.new(user: @user, profile: @profile).balances_updating?
+
+    sync.update_column(:status, "completed")
+    Sync.create!(syncable: @family)
+    assert Zakat::Calculator.new(user: @user, profile: @profile).balances_updating?
   end
 
   private

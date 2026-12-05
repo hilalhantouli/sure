@@ -1,0 +1,231 @@
+# Zakat (Shafi'i)
+
+The Zakat page (`/zakat`) shows each user's expected zakat (obligatory alms),
+calculated from their accounts. It explains every amount: the rule that
+applied and its source. It follows the Shafi'i school. Other schools
+(madhhabs) can be added later as new `Zakat::Madhhab::*` classes.
+
+The full specification is in [`docs/zakat/SPEC.md`](zakat/SPEC.md).
+
+## What the page shows
+
+- **Summary:** due now, paid (transactions in the "Zakat" category), remaining
+  and any advance credit. Also the cash nisab (minimum threshold) with today's
+  cash, and the next due date in Gregorian and Hijri.
+- **Alerts:**
+  - balances still syncing;
+  - a gold or silver price is missing;
+  - a hawl (one lunar year) broke after your own start date;
+  - a negative balance;
+  - a missing exchange rate;
+  - money collected from an insolvent debtor (pay the past years on it).
+- **Categories:** cash, gold, silver, trade goods and shares. Each has its own
+  nisab, status, hawl start and next due date, plus its completed years and
+  running lots.
+- **How we calculated it:** one row per account. It shows the balance, FX rate,
+  category, rule, percent counted, zakatable amount and source link. Debts are
+  listed separately as "not deducted (Shafi'i)".
+- **Pay everything now:** early payment, which is allowed in the Shafi'i school.
+- **Monthly breakdown:** the last 12 months. For each month: wealth per category
+  at month end, zakat for years completed in that month, and payments.
+- **Settings:**
+  - gold and silver prices per gram, their currency, the nisab basis and an
+    optional hawl start date;
+  - per-account details: intent, how the asset was acquired, intent changes,
+    withdrawable, zakatable percent, company zakatable percent, debtor status,
+    weight, karat and purity.
+- **Rules, sources and limits:** a section you can expand at the bottom of the
+  page.
+
+## How it is calculated
+
+Everything is **computed on read** from the `balances` table, the settings and
+Zakat category transactions. No result is stored. Entry create, edit and
+delete, and imports, already trigger an account sync that rebuilds balances.
+So the page is current after every change, including backdated ones. While a
+sync runs, a banner says the figures may change.
+
+1. **Accounts:** only `Current.user.finance_accounts` (your own accounts and
+   accounts shared with you for finances). Active accounts only: disabled,
+   draft and pending-deletion accounts are left out. Accounts excluded from
+   reports are still included, because zakat is a religious duty, not a report.
+2. **Ruling per account** (`Zakat::Madhhab::Shafii`): every account maps to at
+   most one category, with a percent, a rule and a source. See the table below.
+3. **Daily series** (`Zakat::Calculator`):
+   - The window is the last three Hijri years.
+   - All balances are loaded in one query. A day without a balance row carries
+     the previous one forward.
+   - A negative balance counts as 0.
+   - Foreign currency is converted to the family currency at the same day's
+     rate. The rates are loaded once per currency pair.
+   - Gold and silver are compared with the nisab in pure grams.
+4. **Hawl** (`Zakat::HawlTracker`):
+   - **Cash, gold, silver and shares** must stay at or above nisab every day.
+     One day below breaks the hawl. A new hawl starts on the next day at or
+     above nisab.
+   - **Trade goods** are checked at the end of the hawl only.
+   - **New money gets its own hawl (lots).** Each day's change is split into
+     flows (money in or out) and market moves (prices, FX, manual value
+     updates).
+     - Money in opens a new lot.
+     - Money out takes from the newest lot first.
+     - Market moves are spread over the lots by size.
+     - Transfers between accounts in the same category cancel out.
+   - **A completed hawl stays owed.** When a lot (or a trade hawl) reaches its
+     due date, zakat is fixed at 2.5% of its value on that day. It stays owed
+     even if the money is spent or the hawl breaks later. The lot then starts
+     its next year. Each completed year is owed separately.
+5. **Totals:**
+   - Due = the sum over all completed years.
+   - Paid = Zakat category transactions from the earliest of those hawls to
+     today, converted to the family currency on their dates.
+   - Remaining = due − paid, never below 0. An overpayment shows as advance
+     credit.
+6. **Hijri dates** (`Zakat::HijriDate`): the tabular (arithmetic) calendar with
+   the civil epoch. The due date is the same Hijri day and month a year later
+   (354 or 355 days).
+
+## Rules (Shafi'i)
+
+| Rule | Value | Source |
+|---|---|---|
+| Rate | 2.5% | Abu Dawud 1573 |
+| Hawl | One Hijri year | Abu Dawud 1573 |
+| Gold nisab | 85 g of pure (24k) gold | Jordan Iftaa 226525 |
+| Silver nisab | 595 g of pure silver | Abu Dawud 1573 |
+| Cash nisab | 85 g × gold price (default), or 595 g × silver price | Jordan Iftaa 226525; SeekersGuidance (Badhib) |
+| Nisab during the hawl: cash, gold, silver, shares | At or above nisab every day | NZF |
+| Nisab during the hawl: trade goods | At the end of the hawl only | Jordan Iftaa 226278 |
+| Debts you owe | Not deducted | al-Jaziri, vol. 1 |
+| New money during the hawl | Starts its own hawl | Jordan Iftaa 226278; SeekersGuidance |
+| Worn, permissible jewelry | Exempt; hoarded jewelry counts | al-Jaziri, vol. 1 |
+| Combining categories | Not combined; each has its own nisab and hawl | Project decision |
+| Early payment | Allowed | SeekersGuidance |
+
+### Accounts
+
+| Account | Treatment |
+|---|---|
+| Depository (checking, savings, CD, ...) | Cash, 100% |
+| Depository HSA | Exempt unless marked withdrawable; then cash at its percent |
+| Investment: brokerage, mutual fund, stocks, ETFs, angel | Shares, 100%. The company's zakatable percent if entered. Trade if the intent is "trade" |
+| Investment: cash management, FD, RD, bonds, NSC, KVP, POMIS, SCSS | Cash, 100% |
+| Investment: gold, gold ETF, gold fund, SGB | Gold |
+| Investment: retirement, pension and other locked types | Exempt unless marked withdrawable (Jordan Iftaa 228649) |
+| Crypto | Cash, 100% |
+| Property and vehicle | Exempt (personal use). Trade goods only if bought with trade intent |
+| Other asset: gold savings, hoarded jewelry | Gold |
+| Other asset: silver savings | Silver |
+| Other asset: worn jewelry, collectibles | Exempt |
+| Other asset: receivable | Cash if the debtor is solvent; exempt if insolvent (pay past years when collected) |
+| Other asset: inventory | Trade goods |
+| Other asset with no type | Exempt, or cash at the zakatable percent you enter |
+| Credit card, loan, other liability | Listed, not deducted |
+
+**Trade intent (property and vehicles):**
+- Only something bought with the intent to trade becomes trade goods.
+- Inheritance and gifts are not a purchase. A blank "how you got it" counts as
+  a purchase.
+- Trade → personal: stops counting from the change date.
+- Personal → trade: stays exempt. Changing the intent is not enough; it must be
+  sold, and something bought for trade.
+
+## Assumptions
+
+From the spec:
+- Gold and silver prices are entered by the user and used for the whole window.
+- Withdrawals come from the newest lot first. This protects the hawl of older
+  money.
+- The Hijri calendar is tabular (±1 day).
+- Crypto is treated as cash.
+- The gold nisab is 85 g. The Shafi'i *al-Fiqh al-Manhaji* cites 96 g.
+- The weight of gold and silver is constant since the account's first positive
+  balance.
+
+Decisions made during the build:
+- Once a hawl completes, zakat stays owed at the value on the due date, even if
+  the money is spent later. This applies to cash, gold, silver and shares, as
+  well as to trade goods. Each completed year is owed separately; recorded
+  Zakat category payments are subtracted.
+- Investment subtypes are mapped by their nature:
+  - share-like → shares;
+  - deposit-like → cash;
+  - gold-like → gold.
+  Only retirement and pension types are locked. Types whose nature is unclear
+  (PPF, EPF, NPS, life insurance, PEA, pillar 3a, ...) are treated as locked
+  unless marked withdrawable.
+- An HSA is not withdrawable by default; the user can change that.
+- Jewelry is exempt by default. Hoarded jewelry is set by hand with the asset
+  type.
+- Manual value updates (valuations) count as market moves, not new money.
+- Prices entered in another currency are converted at today's rate.
+- A day without a stored exchange rate uses the latest earlier rate. If no rate
+  is stored at all, today's rate is fetched once.
+- Weighed gold and silver are valued at pure grams × the price per gram you
+  entered (spec §4.7). Gold without a weight (or without a karat) uses its
+  balance, converted to grams at today's price for the nisab check, and the
+  page asks for the weight.
+- Money collected from an insolvent debtor is found from drops in the
+  receivable's balance over the window.
+- Payments count from the start of the earliest hawl still owed or running.
+- The "Zakat" category is found by its name and created on the first visit if
+  missing.
+
+## Limits and what is not supported
+
+- Only the last three Hijri years are checked.
+- The nisab is constant across the window, because prices are entered once.
+- Not supported:
+  - crops, livestock and rikaz (buried treasure);
+  - full company zakat;
+  - zakat al-fitr;
+  - automatic or historical metal prices;
+  - moon sighting;
+  - other madhhabs (planned).
+
+## Sources
+
+- Abu Dawud 1573: https://sunnah.com/abudawud:1573
+- al-Jaziri, *al-Fiqh ʿala al-Madhahib al-Arbaʿa*, vol. 1 (debts, jewelry,
+  receivables): https://shamela.ws/book/9849/538 ,
+  https://shamela.ws/book/9849/545
+- Jordan Iftaa (Shafi'i):
+  - nisab of gold (226525): https://islamqa.org/shafii/darul-iftaa-jordan/226525/sharia-basis-for-nissab-of-gold-and-its-assessment-in-modern-weights/
+  - paper money takes the rulings of gold and silver (228780): https://islamqa.org/shafii/darul-iftaa-jordan/228780/paper-currency-takes-the-rulings-of-gold-and-silver/
+  - provident fund (228649): https://islamqa.org/shafii/darul-iftaa-jordan/228649/zakat-due-on-staff-savings-in-the-staff-provident-fund/
+  - deposits (228226): https://islamqa.org/shafii/darul-iftaa-jordan/228226/how-to-pay-the-zakah-on-deposited-funds/
+  - shares (226661): https://islamqa.org/shafii/darul-iftaa-jordan/226661/how-should-the-zakah-of-shares-be-calculated/
+  - shares by kind (228671): https://islamqa.org/shafii/darul-iftaa-jordan/228671/zakah-of-shares-is-based-on-their-kind/
+  - profits get a new hawl (226278): https://islamqa.org/shafii/darul-iftaa-jordan/226278/zakah-of-profits-should-be-calculated-in-a-new-lunar-year/
+- SeekersGuidance (Shafi'i):
+  - crypto: https://seekersguidance.org/answers/halal-and-haram/is-zakat-payable-on-cryptocurrencies/
+  - bank savings: https://seekersguidance.org/answers/zakat/how-is-zakat-calculated-on-savings-held-in-banks/
+  - additions and early payment: https://seekersguidance.org/answers/zakat/should-zakat-be-calculated-from-the-original-investment-date-or-from-the-date-of-the-additional-contribution
+  - cash nisab: https://seekersguidance.org/answers/shafii-fiqh/how-is-zakat-on-wealth-calculated-shaykh-dr-muhammad-abu-bakr-badhib/
+  - early payment: https://seekersguidance.org/answers/shafii-fiqh/what-is-the-ruling-on-giving-zakat-before-its-due-time/
+- NZF, changes in wealth during the hawl: https://nzf.org.uk/knowledge/are-the-fluctuations-in-net-wealth-throughout-the-year-taken-into-consideration-for-zakat-payment/
+
+## Code
+
+| Piece | File |
+|---|---|
+| Entry point | `app/models/zakat/calculator.rb` (`Zakat::Calculator.new(user:).result`) |
+| Shafi'i rules | `app/models/zakat/madhhab/shafii.rb` (registry in `app/models/zakat/madhhab.rb`) |
+| Hawl and lots | `app/models/zakat/hawl_tracker.rb` |
+| Hijri calendar | `app/models/zakat/hijri_date.rb` |
+| FX cache | `app/models/zakat/currency_converter.rb` |
+| Value objects | `app/models/zakat/result.rb`, `line_item.rb`, `lot.rb`, `ruling.rb` |
+| Inputs | `app/models/zakat_profile.rb`, `app/models/zakat_account_setting.rb` |
+| Page | `app/controllers/zakats_controller.rb`, `app/controllers/zakat/account_settings_controller.rb`, `app/views/zakats/`, `config/locales/views/zakats/en.yml` |
+| Tests | `test/models/zakat/`, `test/integration/zakat/`, `test/controllers/zakats_controller_test.rb`, `test/controllers/zakat/`, `test/system/zakats_test.rb` |
+
+## Demo flow (5 minutes)
+
+1. Open **Zakat** in the sidebar. Enter today's gold price and explain the
+   numbers and the "How we calculated it" table.
+2. Add a backdated deposit to a checking account. After the sync, the result
+   changes.
+3. Edit the jewelry account and set its asset type to "Worn jewelry". It
+   becomes exempt.
+4. Under Account settings, set land to intent "Trade" with "Purchase".
+5. Add a transaction in the "Zakat" category. The remaining amount drops.

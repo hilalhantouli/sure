@@ -100,6 +100,39 @@ class ZakatsControllerTest < ActionDispatch::IntegrationTest
     assert_equal 100, @profile.reload.gold_price_per_gram
   end
 
+  test "shows the sync banner while balances update" do
+    Sync.create!(syncable: @account)
+
+    get zakat_path
+
+    assert_select "#zakat_alerts", text: /Balances are updating; figures may change/
+  end
+
+  test "no sync banner when nothing is syncing" do
+    get zakat_path
+
+    assert_select "#zakat_alerts", text: /Balances are updating/, count: 0
+  end
+
+  test "a user with no accounts sees the empty state and the settings" do
+    sign_in users(:empty)
+
+    get zakat_path
+
+    assert_response :success
+    assert_select "h2, p", text: "No accounts yet"
+    assert_select "#zakat_settings form"
+    assert_select "#zakat_explanation", count: 0
+  end
+
+  test "the summary asks for a price when none is entered" do
+    @profile.update!(gold_price_per_gram: nil)
+
+    get zakat_path
+
+    assert_select "section", text: /Enter today's gold or silver price below to compute the cash nisab/
+  end
+
   test "the sidebar shows the Zakat link without the preview flag" do
     get root_path
 

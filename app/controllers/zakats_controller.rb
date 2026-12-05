@@ -2,10 +2,11 @@ class ZakatsController < ApplicationController
   def show
     @profile = Current.user.zakat_profile || ZakatProfile.new(user: Current.user)
     Category.find_or_create_zakat!(Current.family)
-    @result = Zakat::Calculator.new(user: Current.user, profile: @profile).result
+    calculator = Zakat::Calculator.new(user: Current.user, profile: @profile)
+    @result = calculator.result
     @madhhab = Zakat::Madhhab.for(@profile.madhhab)
     @settings = @profile.persisted? ? @profile.account_settings.index_by(&:account_id) : {}
-    @syncing = Current.family.syncing?
+    @syncing = calculator.balances_updating?
   end
 
   def update

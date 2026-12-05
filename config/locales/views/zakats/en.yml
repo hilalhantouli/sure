@@ -85,6 +85,7 @@ en:
       hawl_broke: "%{category}: the hawl broke on %{broke_on}; the new hawl started on %{new_start}."
       negative_balance: "%{account} has a negative balance; it counts as zero."
       fx_missing: "%{account} has no exchange rate; it is left out."
+      receivable_collected: "%{account}: %{amount} was collected from an insolvent debtor. Pay zakat for the past years on the collected amount."
     explanation:
       title: How we calculated it
       subtitle: One row per account, with the rule that applied and its source.
@@ -112,7 +113,7 @@ en:
       trade_goods: Bought with the intent to trade, so it is trade goods.
       residence: Home for personal use is exempt.
       agricultural_land: Agricultural land is exempt (crops are not supported).
-      rental_property: Rental property is exempt; its income counts as cash.
+      rental_property: Rental property is exempt on its value; rent is counted in the bank accounts it lands in.
       property_personal_use: Property for personal use is exempt.
       vehicle_personal_use: Vehicle for personal use is exempt.
       gold_savings: Gold savings count as gold.
@@ -128,7 +129,7 @@ en:
       liability_not_deducted: "Not deducted (Shafi'i)"
       unsupported_account: Not supported.
     notes:
-      trade_needs_sale_and_purchase: Changing to trade intent is not enough; it must be sold and something bought for trade.
+      trade_needs_sale_and_purchase: Becomes trade goods only once sold and replaced with goods bought for trade.
       pay_past_years_when_collected: When collected, pay zakat for the past years.
       pick_asset_type: Pick an asset type for this account.
       add_weight_for_accurate_nisab: Add the weight (and karat for gold) for an exact nisab check.
@@ -219,6 +220,7 @@ en:
       limits_title: Assumptions and limits
       limits:
         prices: Gold and silver prices are entered by you and used for the whole window.
+        metal_value: "Weighed gold and silver are valued at pure grams times the price per gram you entered; without a weight, the account balance is used."
         calendar: The Hijri calendar is tabular and can differ by one day from moon sighting.
         crypto: Crypto is treated as cash.
         gold_nisab: The gold nisab is 85 g (al-Fiqh al-Manhaji cites 96 g).

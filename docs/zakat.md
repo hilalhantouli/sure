@@ -58,7 +58,10 @@ sync runs, a banner says the figures may change.
    - A negative balance counts as 0.
    - Foreign currency is converted to the family currency at the same day's
      rate. The rates are loaded once per currency pair.
-   - Gold and silver are compared with the nisab in pure grams.
+   - Gold and silver are compared with the nisab in pure grams. Their lots use
+     the same walk as cash, on the metal's money value. An account that turns
+     positive brings new metal (a new lot), one that empties takes from the
+     newest lots, and price changes are market moves.
 4. **Hawl** (`Zakat::HawlTracker`):
    - **Cash, gold, silver and shares** must stay at or above nisab every day.
      One day below breaks the hawl. A new hawl starts on the next day at or
@@ -139,8 +142,10 @@ From the spec:
 - The Hijri calendar is tabular (±1 day).
 - Crypto is treated as cash.
 - The gold nisab is 85 g. The Shafi'i *al-Fiqh al-Manhaji* cites 96 g.
-- The weight of gold and silver is constant since the account's first positive
-  balance.
+- The weight of gold and silver is constant on the days the account has a
+  positive balance.
+- Gold and silver use the same lot walk as cash, instead of the spec's earlier
+  "one lot per account" (DECISIONS.md T16).
 
 Decisions made during the build:
 - Once a hawl completes, zakat stays owed at the value on the due date, even if

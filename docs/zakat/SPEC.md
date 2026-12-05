@@ -151,7 +151,10 @@ For categories with `nisab_rule == :every_day`, walk the days from the hawl star
 4. `M ≠ 0` → spread across the open lots in proportion to their size.
 5. A hawl break resets everything (§6.3).
 
-For `gold` and `silver` (weight-based), there is one lot per account, dated by the account's first positive balance or the hawl start, whichever is later.
+For `gold` and `silver`, the same lot walk applies (DECISIONS.md T16), on the money value of the metal (pure grams × price per gram, or the balance when no weight is entered). The nisab check still uses pure grams:
+- an account whose value turns positive brings new metal: a new lot for its whole value;
+- an account that empties takes its last value from the **newest lots first**;
+- any other change (price, FX) is a market move, spread across the open lots by size.
 
 ### 6.5 Amounts
 - **A completed hawl stays owed.** When a lot (or an `:end_of_hawl` category) reaches its due date and is at or above nisab, zakat is fixed at `rate × value on the due date`. It stays owed even if the money is spent or the hawl breaks later. The lot then starts its next year. Each completed year is owed separately.
@@ -314,7 +317,7 @@ The numbers are shared across files: the tests below are engine tests that hold 
 - Gold and silver prices are entered by the user and used for the whole window.
 - Withdrawals come from the newest lot first.
 - The Hijri calendar is tabular (±1 day).
-- The weight of gold and silver is constant since the account's first positive balance.
+- The weight of gold and silver is constant on the days the account has a positive balance; gold and silver lots use the same walk as cash (§6.4).
 - Once a hawl completes, zakat stays owed at the value on the due date (§6.5).
 
 **Not supported:**

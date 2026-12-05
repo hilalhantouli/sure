@@ -1,0 +1,25 @@
+class ZakatsController < ApplicationController
+  def show
+    @profile = Current.user.zakat_profile || ZakatProfile.new(user: Current.user)
+    Category.find_or_create_zakat!(Current.family)
+    @result = Zakat::Calculator.new(user: Current.user, profile: @profile).result
+    @madhhab = Zakat::Madhhab.for(@profile.madhhab)
+    @settings = @profile.persisted? ? @profile.account_settings.index_by(&:account_id) : {}
+    @syncing = Current.family.syncing?
+  end
+
+  def update
+    profile = Current.user.zakat_profile || ZakatProfile.new(user: Current.user)
+
+    if profile.update(profile_params)
+      redirect_to zakat_path, notice: t(".saved")
+    else
+      redirect_to zakat_path, alert: profile.errors.full_messages.to_sentence
+    end
+  end
+
+  private
+    def profile_params
+      params.require(:zakat_profile).permit(:nisab_basis, :gold_price_per_gram, :silver_price_per_gram, :price_currency, :hawl_start_date)
+    end
+end

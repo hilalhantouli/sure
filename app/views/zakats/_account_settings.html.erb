@@ -1,0 +1,69 @@
+<%# locals: (result:, madhhab:, settings:) %>
+
+<section class="space-y-3" id="account_settings">
+  <div>
+    <h2 class="text-lg font-medium text-primary"><%= t("zakats.account_settings.title") %></h2>
+    <p class="text-sm text-secondary"><%= t("zakats.account_settings.subtitle") %></p>
+  </div>
+
+  <div class="space-y-2">
+    <% result.line_items.each do |item| %>
+      <% account = item.account %>
+      <% fields = madhhab.setting_fields(account) %>
+      <% setting = settings[account.id] || ZakatAccountSetting.new(account: account) %>
+      <%= render DS::Disclosure.new(title: account.name, variant: :card, id: "zakat_account_#{account.id}") do |disclosure| %>
+        <% disclosure.with_summary_content do %>
+          <div class="flex items-center justify-between gap-2 w-full">
+            <span class="text-sm font-medium text-primary"><%= account.name %></span>
+            <span class="text-xs text-secondary"><%= zakat_category_name(item.category) %> · <%= t("zakats.rules.#{item.rule_key}") %></span>
+          </div>
+        <% end %>
+
+        <div class="space-y-3 pt-3">
+          <% if account.accountable_type == "OtherAsset" %>
+            <p class="text-sm text-secondary">
+              <%= t("zakats.account_settings.asset_type", type: account.subtype ? OtherAsset.long_subtype_label_for(account.subtype) : t("zakats.account_settings.no_type")) %>
+              <%= link_to t("zakats.account_settings.change_type"), edit_account_path(account), class: "underline text-link", data: { turbo_frame: :modal } %>
+            </p>
+          <% end %>
+
+          <% if fields.empty? %>
+            <p class="text-sm text-secondary"><%= t("zakats.account_settings.nothing_to_set") %></p>
+          <% else %>
+            <%= styled_form_with model: setting, scope: :zakat_account_setting, url: zakat_account_setting_path(account), method: :patch, class: "space-y-3" do |form| %>
+              <div class="grid grid-cols-1 @3xl:grid-cols-2 gap-3">
+                <% fields.each do |field| %>
+                  <% case field
+                     when :intent %>
+                    <%= form.select :intent, ZakatAccountSetting::INTENTS.map { |value| [ t("zakats.account_settings.intents.#{value}"), value ] },
+                                    { label: t("zakats.account_settings.intent"), include_blank: t("zakats.account_settings.default") } %>
+                  <% when :new_intent %>
+                    <%= form.select :new_intent, ZakatAccountSetting::NEW_INTENTS.map { |value| [ t("zakats.account_settings.intents.#{value}"), value ] },
+                                    { label: t("zakats.account_settings.new_intent"), include_blank: t("zakats.account_settings.default") } %>
+                  <% when :acquisition_method %>
+                    <%= form.select :acquisition_method, ZakatAccountSetting::ACQUISITION_METHODS.map { |value| [ t("zakats.account_settings.acquisition_methods.#{value}"), value ] },
+                                    { label: t("zakats.account_settings.acquisition_method"), include_blank: t("zakats.account_settings.default") } %>
+                  <% when :debtor_status %>
+                    <%= form.select :debtor_status, ZakatAccountSetting::DEBTOR_STATUSES.map { |value| [ t("zakats.account_settings.debtor_statuses.#{value}"), value ] },
+                                    { label: t("zakats.account_settings.debtor_status"), include_blank: t("zakats.account_settings.default") } %>
+                  <% when :withdrawable %>
+                    <%= form.select :withdrawable, [ [ t("zakats.account_settings.yes"), true ], [ t("zakats.account_settings.no"), false ] ],
+                                    { label: t("zakats.account_settings.withdrawable"), include_blank: t("zakats.account_settings.default") } %>
+                  <% when :karat %>
+                    <%= form.select :karat, ZakatAccountSetting::KARATS.map { |karat| [ t("zakats.account_settings.karat_option", karat: karat), karat ] },
+                                    { label: t("zakats.account_settings.karat"), include_blank: t("zakats.account_settings.default") } %>
+                  <% when :intent_changed_on %>
+                    <%= form.date_field :intent_changed_on, label: t("zakats.account_settings.intent_changed_on") %>
+                  <% else %>
+                    <%= form.number_field field, label: t("zakats.account_settings.#{field}"), step: "any", min: 0 %>
+                  <% end %>
+                <% end %>
+              </div>
+              <%= form.submit t("zakats.account_settings.save") %>
+            <% end %>
+          <% end %>
+        </div>
+      <% end %>
+    <% end %>
+  </div>
+</section>

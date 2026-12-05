@@ -120,6 +120,8 @@ class Category < ApplicationRecord
   INVESTMENT_CONTRIBUTIONS_NAME_KEY = "models.category.investment_contributions"
   FEES_NAME_KEY = "models.category.defaults.fees"
   ZAKAT_NAME_KEY = "models.category.defaults.zakat"
+  ZAKAT_COLOR = "#0f766e"
+  ZAKAT_ICON = "hand-coins"
   DEFAULT_CATEGORY_TRANSLATION_KEYS = %w[
     income
     food_and_drink
@@ -189,6 +191,13 @@ class Category < ApplicationRecord
   end
 
   class << self
+    # The zakat page counts payments in this category; families created before
+    # it was a default get it on their first visit.
+    def find_or_create_zakat!(family)
+      family.categories.zakat.first ||
+        family.categories.create!(name: I18n.t(ZAKAT_NAME_KEY), color: ZAKAT_COLOR, lucide_icon: ZAKAT_ICON)
+    end
+
     def ids_with_transactions(family:, category_ids:)
       category_ids = Array(category_ids).compact
       return {} if category_ids.empty?
@@ -352,7 +361,7 @@ class Category < ApplicationRecord
           [ I18n.t("models.category.defaults.services"),              "#7c3aed", "briefcase" ],
           [ I18n.t("models.category.defaults.fees"),                  "#6b7280", "receipt" ],
           [ I18n.t("models.category.defaults.savings_and_investments"), "#059669", "piggy-bank" ],
-          [ I18n.t(ZAKAT_NAME_KEY),                                   "#0f766e", "hand-coins" ],
+          [ I18n.t(ZAKAT_NAME_KEY),                                   ZAKAT_COLOR, ZAKAT_ICON ],
           [ investment_contributions_name,                       "#0d9488", "trending-up" ]
         ]
       end

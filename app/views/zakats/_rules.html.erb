@@ -1,0 +1,30 @@
+<%# locals: (madhhab:) %>
+
+<%= render DS::Disclosure.new(title: t("zakats.rules_section.title"), variant: :card, id: "zakat_rules") do %>
+  <div class="space-y-4 text-sm text-primary pt-2">
+    <div>
+      <h3 class="font-medium"><%= t("zakats.rules_section.rules_title") %></h3>
+      <ul class="list-disc pl-5 mt-1 space-y-1 text-secondary">
+        <% t("zakats.rules_section.rules").each_value do |line| %>
+          <li><%= line %></li>
+        <% end %>
+      </ul>
+    </div>
+    <div>
+      <h3 class="font-medium"><%= t("zakats.rules_section.limits_title") %></h3>
+      <ul class="list-disc pl-5 mt-1 space-y-1 text-secondary">
+        <% t("zakats.rules_section.limits").each_value do |line| %>
+          <li><%= line %></li>
+        <% end %>
+      </ul>
+    </div>
+    <div>
+      <h3 class="font-medium"><%= t("zakats.rules_section.sources_title") %></h3>
+      <ul class="list-disc pl-5 mt-1 space-y-1">
+        <% madhhab.class::SOURCES.each_key do |key| %>
+          <li><%= zakat_source_links(madhhab, key) %></li>
+        <% end %>
+      </ul>
+    </div>
+  </div>
+<% end %>

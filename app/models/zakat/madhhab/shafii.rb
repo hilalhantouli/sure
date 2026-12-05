@@ -103,6 +103,27 @@ class Zakat::Madhhab::Shafii
     end
   end
 
+  def source_urls(source_key)
+    Array(SOURCES[source_key&.to_sym])
+  end
+
+  # The per-account inputs that can change this account's ruling, so the
+  # settings form shows only those.
+  def setting_fields(account)
+    case account.accountable_type
+    when "Depository"
+      account.subtype == DEPOSITORY_HSA ? %i[withdrawable zakatable_percent] : []
+    when "Investment"
+      investment_setting_fields(account.subtype)
+    when "Property", "Vehicle"
+      %i[intent acquisition_method new_intent intent_changed_on]
+    when "OtherAsset"
+      other_asset_setting_fields(account.subtype)
+    else
+      []
+    end
+  end
+
   def ruling_for(account, setting, date: Date.current)
     case account.accountable_type
     when "Depository" then depository_ruling(account, setting)
@@ -117,6 +138,28 @@ class Zakat::Madhhab::Shafii
   end
 
   private
+    def investment_setting_fields(subtype)
+      if subtype.blank? || INVESTMENT_SHARE_LIKE.include?(subtype)
+        %i[intent company_zakatable_percent]
+      elsif INVESTMENT_GOLD_LIKE.include?(subtype)
+        %i[weight_grams karat]
+      elsif INVESTMENT_DEPOSIT_LIKE.include?(subtype)
+        []
+      else
+        %i[withdrawable zakatable_percent]
+      end
+    end
+
+    def other_asset_setting_fields(subtype)
+      case subtype
+      when "gold_savings", "hoarded_jewelry" then %i[weight_grams karat]
+      when "silver_savings" then %i[weight_grams purity]
+      when "receivable" then %i[debtor_status]
+      when "worn_jewelry", "collectibles", "inventory" then []
+      else %i[zakatable_percent]
+      end
+    end
+
     def ruling(category, percent, rule_key, source_key, notes = [])
       Zakat::Ruling.new(category: category, percent: percent, rule_key: rule_key, source_key: source_key, notes: notes)
     end

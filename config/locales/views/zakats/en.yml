@@ -1,6 +1,12 @@
 ---
 en:
+  zakat:
+    account_settings:
+      update:
+        saved: Zakat settings saved for %{account}.
   zakats:
+    update:
+      saved: Zakat settings saved.
     hijri_date:
       format: "%{day} %{month} %{year} AH"
       months:
@@ -16,3 +22,207 @@ en:
         shawwal: Shawwal
         dhu_al_qidah: Dhu al-Qi'dah
         dhu_al_hijjah: Dhu al-Hijjah
+    show:
+      title: Zakat
+      subtitle: "Zakat (obligatory alms) on your accounts, following the Shafi'i school. Computed from your balances each time you open this page."
+      both_dates: "%{gregorian} (%{hijri})"
+      grams: "%{grams} g"
+      none: "-"
+      no_source: No source
+      empty:
+        title: No accounts yet
+        description: Add accounts to see your expected zakat here.
+    summary:
+      label: Zakat summary
+      remaining: Remaining to pay
+      due: Due now
+      paid: Paid (Zakat category)
+      advance_credit: Advance credit
+      cash_nisab: Cash nisab (minimum threshold)
+      cash_today: "Your cash today: %{amount}"
+      enter_price: Enter today's gold or silver price below to compute the cash nisab.
+      nearest_due_date: Next due date
+      no_hawl: No hawl (one lunar year) is running.
+    early_payment:
+      title: Pay everything now
+      description: "Paying early is allowed in the Shafi'i school. This is 2.5% of today's value in every category at or above its nisab."
+    categories:
+      title: Categories
+      none: No zakatable accounts.
+      cash: Cash
+      gold: Gold
+      silver: Silver
+      trade: Trade goods
+      shares: Shares
+      exempt: Exempt
+      nisab: Nisab (minimum threshold)
+      wealth_today: Today
+      nisab_rule: Nisab check
+      hawl_start: Hawl (one lunar year) start
+      next_due_date: Next due date
+      due: Due
+      short_of_nisab: "No zakat on %{category}: %{amount} short of nisab."
+      completed: Completed years
+      open_lots: Running lots
+      lot_zakat: "%{value} on the due date, zakat %{zakat}"
+      lot_dates: "From %{start}, due %{due}"
+      lot_estimate: "%{value} today, about %{zakat}"
+    statuses:
+      due: Zakat due
+      in_hawl: Hawl running
+      below_nisab: Below nisab
+      price_missing: Price needed
+      empty: Nothing held
+    nisab_rules:
+      every_day: Every day of the hawl
+      end_of_hawl: At the end of the hawl only
+    metals:
+      gold: gold
+      silver: silver
+    alerts:
+      syncing: Balances are updating; figures may change.
+      price_missing: "Enter today's %{metal} price per gram to compute the cash nisab."
+      hawl_broke: "%{category}: the hawl broke on %{broke_on}; the new hawl started on %{new_start}."
+      negative_balance: "%{account} has a negative balance; it counts as zero."
+      fx_missing: "%{account} has no exchange rate; it is left out."
+    explanation:
+      title: How we calculated it
+      subtitle: One row per account, with the rule that applied and its source.
+      account: Account
+      balance: Balance
+      fx_rate: FX rate
+      category: Category
+      rule: Rule
+      percent: Counted
+      zakatable: Zakatable
+      source: Source
+      pure_grams: "Pure metal: %{grams}"
+      liabilities_title: "Debts: not deducted (Shafi'i)"
+    rules:
+      cash_deposit: Cash and deposits count in full.
+      withdrawable_account: Withdrawable account counts at its percent.
+      locked_account: Locked retirement or pension account is exempt until it can be withdrawn.
+      shares_for_trade: Shares held for trading are trade goods.
+      shares_company_percent: Long-term shares count at the company's zakatable percent.
+      shares_long_term: Long-term shares count in full.
+      gold_market_value: Gold investment counts as gold.
+      crypto_as_currency: Crypto counts as cash.
+      trade_intent_without_purchase: Not trade goods without a purchase (inherited or gift).
+      trade_intent_ended: Trade goods until the intent changed to personal use.
+      trade_goods: Bought with the intent to trade, so it is trade goods.
+      residence: Home for personal use is exempt.
+      agricultural_land: Agricultural land is exempt (crops are not supported).
+      rental_property: Rental property is exempt; its income counts as cash.
+      property_personal_use: Property for personal use is exempt.
+      vehicle_personal_use: Vehicle for personal use is exempt.
+      gold_savings: Gold savings count as gold.
+      hoarded_jewelry: Hoarded jewelry counts as gold.
+      silver_savings: Silver savings count as silver.
+      worn_jewelry: Worn, permissible jewelry is exempt.
+      collectibles: Collectibles for personal use are exempt.
+      receivable_insolvent: Debt owed by an insolvent person is exempt until collected.
+      receivable_solvent: Debt owed by a solvent person counts as cash.
+      trade_inventory: Inventory for sale is trade goods.
+      other_asset_custom_percent: Counts as cash at the percent you entered.
+      other_asset_unclassified: Exempt until you pick an asset type.
+      liability_not_deducted: "Not deducted (Shafi'i)"
+      unsupported_account: Not supported.
+    notes:
+      trade_needs_sale_and_purchase: Changing to trade intent is not enough; it must be sold and something bought for trade.
+      pay_past_years_when_collected: When collected, pay zakat for the past years.
+      pick_asset_type: Pick an asset type for this account.
+      add_weight_for_accurate_nisab: Add the weight (and karat for gold) for an exact nisab check.
+      negative_balance: Negative balance counts as zero.
+      fx_missing: No exchange rate found.
+    sources:
+      abu_dawud_1573: Abu Dawud 1573
+      al_jaziri: "al-Jaziri, al-Fiqh 'ala al-Madhahib al-Arba'a, vol. 1"
+      jordan_iftaa_226525: Jordan Iftaa 226525 (nisab of gold)
+      jordan_iftaa_228780: Jordan Iftaa 228780 (paper money)
+      jordan_iftaa_228649: Jordan Iftaa 228649 (provident fund)
+      jordan_iftaa_228226: Jordan Iftaa 228226 (deposits)
+      jordan_iftaa_226661: Jordan Iftaa 226661 (shares)
+      jordan_iftaa_228671: Jordan Iftaa 228671 (shares by kind)
+      jordan_iftaa_226278: Jordan Iftaa 226278 (new hawl for profits)
+      seekersguidance_crypto: SeekersGuidance (crypto)
+      seekersguidance_savings: SeekersGuidance (bank savings)
+      seekersguidance_cash_nisab: SeekersGuidance (cash nisab)
+      nzf_fluctuations: NZF (changes during the hawl)
+    monthly:
+      title: Monthly breakdown
+      subtitle: Value at each month's end, zakat for years completed in the month, and payments.
+      month: Month
+      due: Due
+      paid: Paid
+    settings:
+      title: Zakat settings
+      subtitle: Today's metal prices set the cash nisab. The app does not fetch prices.
+      gold_price: Gold price per gram (24k)
+      silver_price: Silver price per gram (pure)
+      price_currency: Price currency
+      family_currency: "Family currency (%{currency})"
+      nisab_basis: Cash nisab basis
+      bases:
+        gold: 85 g of gold (default)
+        silver: 595 g of silver
+      hawl_start_date: Your hawl start date (optional)
+      prices_hint: The same prices are used for every day in the window.
+      save: Save settings
+    account_settings:
+      title: Account settings
+      subtitle: Optional details that change how an account is treated. Leave a field blank for the default.
+      asset_type: "Asset type: %{type}."
+      no_type: none
+      change_type: Change asset type
+      nothing_to_set: Nothing to set for this account.
+      default: Default
+      "yes": "Yes"
+      "no": "No"
+      intent: Intent
+      new_intent: Intent changed to
+      intent_changed_on: Intent changed on
+      intents:
+        trade: Trade
+        long_term: Long-term
+        personal: Personal use
+      acquisition_method: How you got it
+      acquisition_methods:
+        purchase: Purchase
+        inheritance: Inheritance
+        gift: Gift
+      debtor_status: Debtor
+      debtor_statuses:
+        solvent: Solvent (able to pay)
+        insolvent: Insolvent (unable to pay)
+      withdrawable: Can you withdraw it now?
+      zakatable_percent: Zakatable percent
+      company_zakatable_percent: "Company's zakatable percent"
+      weight_grams: Weight in grams
+      karat: Karat
+      karat_option: "%{karat}k"
+      purity: Purity (per 1000)
+      save: Save
+    rules_section:
+      title: Rules, sources and limits
+      rules_title: "Rules (Shafi'i)"
+      rules:
+        rate: Zakat is 2.5%.
+        hawl: Hawl is one Hijri (lunar) year, from a date to the same Hijri date next year.
+        nisab: "Gold nisab is 85 g of pure gold; silver nisab is 595 g; cash nisab is 85 g of gold (or 595 g of silver) at today's price."
+        every_day: Cash, gold, silver and shares must stay at or above nisab every day of the hawl; one day below starts a new hawl.
+        trade: Trade goods are checked at the end of the hawl only.
+        lots: New money starts its own hawl; withdrawals come from the newest money first.
+        owed: Once a hawl completes, zakat stays owed at the value on the due date, even if the money is spent later. Each completed year is owed separately.
+        debts: Debts you owe are not deducted.
+        no_combining: Categories are not combined; each has its own nisab and hawl.
+        jewelry: Worn, permissible jewelry is exempt; hoarded jewelry counts.
+      limits_title: Assumptions and limits
+      limits:
+        prices: Gold and silver prices are entered by you and used for the whole window.
+        calendar: The Hijri calendar is tabular and can differ by one day from moon sighting.
+        crypto: Crypto is treated as cash.
+        gold_nisab: The gold nisab is 85 g (al-Fiqh al-Manhaji cites 96 g).
+        window: Only the last three Hijri years are checked.
+        fx: A day without an exchange rate uses the latest earlier rate.
+        unsupported: Not supported yet - crops, livestock, rikaz (buried treasure), full company zakat, zakat al-fitr, other madhhabs.
+      sources_title: Sources

@@ -176,6 +176,19 @@ module ApplicationHelper
     )
   end
 
+  # Zakat page. Not preview-gated; desktop-only like Portfolio, since the
+  # mobile bar is already full.
+  def zakat_nav_item
+    {
+      name: t("layouts.application.nav.zakat"),
+      path: zakat_path,
+      icon: "hand-coins",
+      icon_custom: false,
+      active: page_active?(zakat_path),
+      desktop_only: true
+    }
+  end
+
   # Wrapper around I18n.l to support custom date formats
   def format_date(object, format = :default, options = {})
     date = object.to_date

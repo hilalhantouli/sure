@@ -795,6 +795,11 @@ Rails.application.routes.draw do
   resources :loans, only: %i[new create edit update]
   resources :cryptos, only: %i[new create edit update]
   resources :other_assets, only: %i[new create edit update]
+
+  resource :zakat, only: %i[show update]
+  namespace :zakat do
+    resources :account_settings, only: :update
+  end
   resources :other_liabilities, only: %i[new create edit update]
 
   resources :securities, only: :index

@@ -19,7 +19,7 @@ Main sources used: *Zad al-Mustaqni'* (matn, via the published sharh of Sh. Khal
 3. **Cash nisab = the lower of the two nisabs**, "whichever is better for the poor" (in practice silver, 595 g) (D-05). Shafi'i default is gold.
 4. **Trade goods must stay at nisab all year**, not only at the end (D-07). With combining, the daily check is on the combined total.
 5. **Swapping one money kind for another does not break the hawl** (D-45): gold bought with cash keeps the cash's hawl.
-6. **Gifts accepted with trade intent** (D-32): the madhhab's condition is ownership "by his own act". Sources read this differently for gifts; default ❌ (same as Shafi'i) pending a team decision (Q3).
+6. **Gifts accepted with trade intent are trade goods** (D-32): the madhhab's condition is ownership "by his own act", and accepting a gift is such an act. Only inheritance is excluded (decided, Q3). Shafi'i excludes gifts too.
 7. **Receivables**: zakat is owed every year but payment may wait until collection, then for all past years (D-38–D-39). App behaviour stays the same as Shafi'i, with different wording.
 8. **Early payment** is limited to **two years ahead** (D-17). No practical change for the app.
 
@@ -69,7 +69,7 @@ Same as Shafi'i: rate, Hijri hawl, 85 g / 595 g, daily nisab check, new money ge
 | D-29 | Land (plot) | ⚙️ trade-intent | ⚙️ trade-intent rules (D-31–D-34) | trade | Same | [S16] |
 | D-30 | Personal car, work vehicle | ❌ | ❌ | – | Same | [S16] |
 | D-31 | Bought with resale intent | ✅ trade | ✅ "owned by his own act with the intent of trade" | trade | Same | [S16] (*al-Mughni* 2/336), [S17] |
-| D-32 | Inherited / gifted, even with sale intent | ❌ | **Inherited: ❌** ("if he owned it by inheritance and intended trade, it does not become trade goods", *al-Mughni*). **Gift: unclear.** The condition is "by his own act"; some Hanbali texts count accepting a gift as such an act, while al-Shinqiti's sharh of *Zad* says gift and inheritance do not make trade goods | Same for inheritance; gift = Q3 | [S16], [S17] |
+| D-32 | Inherited / gifted, even with sale intent | ❌ | **Inherited: ❌** ("if he owned it by inheritance and intended trade, it does not become trade goods", *al-Mughni*). **Gift accepted with trade intent: ✅ trade.** The condition is ownership "by his own act" (purchase, accepted gift); only inheritance comes without an act (decided, Q3) | Same for inheritance; **different for gifts** | [S16], [S17] |
 | D-33 | trade → personal on X | Stops; hawl breaks | Stops from X (a settled intent of personal use ends trade status) | Same | [S17] |
 | D-34 | personal → trade on X (intent only) | ❌ | ❌: "if he owned it … by his act without trade intent, then intended trade, it does not become trade goods" (*Zad*) | Same | [S17] |
 | D-35 | Gold savings | ✅ gold | ✅ gold (by parts in the combined test) | gold | Same | [S3] |
@@ -135,9 +135,9 @@ Prices for all tests: gold 100 per gram (24k), silver 1.20 per gram. Gold nisab 
 
 | # | Question | Options | Recommendation | Why |
 |---|---|---|---|---|
-| Q1 | Mortgages and long loans wipe out zakat under D-09. Is that acceptable for the demo? | A) yes, follow the text · B) add a non-madhhab "only due within 12 months" option | **A** | It is the madhhab text ("due or deferred"). B is not Hanbali, and you asked for madhhab views only. Explain it in the "how we calculated it" table |
+| Q1 | Mortgages and long loans wipe out zakat under D-09. Is that acceptable for the demo? | A) yes, follow the text · B) add a non-madhhab "only due within 12 months" option | **Decided: A** (2026-12-05) | It is the madhhab text ("due or deferred"). B is not Hanbali, and you asked for madhhab views only. Explain it in the "how we calculated it" table |
 | Q2 | Check debts only on the due date, or every day of the hawl? | A) due date only · B) every day | **A** | No text found; A is simpler, and daily card balances are noisy |
-| Q3 | Gift received with trade intent | A) ❌ like inheritance · B) ✅ (accepting a gift is "his act") | **A for v1** | Sources conflict; A needs no new engine path. Ask a Hanbali teacher |
+| Q3 | Gift received with trade intent | A) ❌ like inheritance · B) ✅ (accepting a gift is "his act") | **Decided: B** (2026-12-05) | Per the Hanbali mu'tamad, goods acquired by the owner's own act (purchase, accepted gift) with trade intent are trade goods; only inheritance is excluded |
 | Q4 | Two riwayas on receivables from an insolvent debtor | A) zakat for past years on collection (al-Jaziri's Hanbali note) · B) none | **A** (same as Shafi'i, no change) | A is the view al-Jaziri gives for the Hanbalis |
 | Q5 | Accidental overpayment | carry forward · don't | **carry forward** (no change) | Early payment is valid (D-17); no text on accidental overpayment |
 | Q6 | Modern assets with no classical text (pensions, long-term shares, crypto, HSA) | keep shared-spec rulings · research further | **keep shared-spec rulings** | The madhhab books have nothing on them; using the shared spec keeps all madhhabs consistent |

@@ -2,7 +2,8 @@
 # returns, so another madhhab is added as a new class here and nothing else.
 module Zakat::Madhhab
   REGISTRY = {
-    "shafii" => "Zakat::Madhhab::Shafii"
+    "shafii" => "Zakat::Madhhab::Shafii",
+    "hanbali" => "Zakat::Madhhab::Hanbali"
   }.freeze
 
   class UnknownMadhhabError < ArgumentError; end

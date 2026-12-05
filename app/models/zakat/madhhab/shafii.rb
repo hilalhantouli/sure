@@ -63,6 +63,12 @@ class Zakat::Madhhab::Shafii
   # New money during the hawl starts its own hawl.
   def lots? = true
 
+  # Engine options other madhhabs switch on (SPEC.md §8). Shafi'i keeps each
+  # category's nisab, hawl and lots separate, with gold as the cash basis.
+  def combined_nisab? = false
+  def pooled_lots? = false
+  def default_nisab_basis = "gold"
+
   def rate = RATE
 
   # Gold and silver nisab in pure grams.
@@ -104,7 +110,7 @@ class Zakat::Madhhab::Shafii
   end
 
   def source_urls(source_key)
-    Array(SOURCES[source_key&.to_sym])
+    Array(self.class::SOURCES[source_key&.to_sym])
   end
 
   # The per-account inputs that can change this account's ruling, so the

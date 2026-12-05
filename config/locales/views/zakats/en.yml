@@ -111,6 +111,8 @@ en:
       trade_intent_without_purchase: Not trade goods without a purchase (inherited or gift).
       trade_intent_ended: Trade goods until the intent changed to personal use.
       trade_goods: Bought with the intent to trade, so it is trade goods.
+      trade_goods_gift: Gift accepted with the intent to trade, so it is trade goods (Hanbali).
+      trade_intent_inherited: Inherited, so not trade goods even with trade intent (Hanbali).
       residence: Home for personal use is exempt.
       agricultural_land: Agricultural land is exempt (crops are not supported).
       rental_property: Rental property is exempt on its value; rent is counted in the bank accounts it lands in.
@@ -127,10 +129,12 @@ en:
       other_asset_custom_percent: Counts as cash at the percent you entered.
       other_asset_unclassified: Exempt until you pick an asset type.
       liability_not_deducted: "Not deducted (Shafi'i)"
+      liability_deducted: Deducted (Hanbali), due now or deferred.
       unsupported_account: Not supported.
     notes:
       trade_needs_sale_and_purchase: Becomes trade goods only once sold and replaced with goods bought for trade.
       pay_past_years_when_collected: When collected, pay zakat for the past years.
+      may_pay_on_collection: Owed every year; payment may wait until collected, then for all past years (Hanbali).
       pick_asset_type: Pick an asset type for this account.
       add_weight_for_accurate_nisab: Add the weight (and karat for gold) for an exact nisab check.
       negative_balance: Negative balance counts as zero.
@@ -149,6 +153,25 @@ en:
       seekersguidance_savings: SeekersGuidance (bank savings)
       seekersguidance_cash_nisab: SeekersGuidance (cash nisab)
       nzf_fluctuations: NZF (changes during the hawl)
+      zad_mushayqih: "Zad al-Mustaqni', sharh of al-Mushayqih"
+      umdat_mushayqih: "'Umdat al-Fiqh, sharh of al-Mushayqih"
+      hawashi_quaymi: "al-Qu'aymi, al-Hawashi al-Sabighat, pp. 204-206"
+      zawaid_zad: "al-Zawa'id 'ala Zad al-Mustaqni', p. 209"
+      al_jaziri_hanbali_hawl: "al-Jaziri, vol. 1, Hanbali note on the hawl"
+      al_jaziri_hanbali_debts: "al-Jaziri, vol. 1, Hanbali note on debts"
+      al_jaziri_hanbali_receivables: "al-Jaziri, vol. 1, Hanbali note on receivables"
+      kashshaf_2_179: "Kashshaf al-Qina' 2/179"
+      kashshaf_2_234: "Kashshaf al-Qina' 2/234"
+      mughni_2_633: al-Mughni 2/633
+      combining_nisab_not_hawl: Combining in the nisab, not the hawl
+      kafi_combining: "al-Kafi, combining gold and silver"
+      mughni_2_336: al-Mughni 2/336
+      zad_shinqiti_urud: "Zad al-Mustaqni', Bab Zakat al-'Urud (al-Shinqiti)"
+      rawd_211: "al-Rawd al-Murbi', p. 211"
+      mughni_2_495: al-Mughni 2/495
+      mughni_2_504: al-Mughni 2/504
+      pure_content: Nisab by pure content
+      zakat_al_athman: "al-Qahtani, Zakat al-Athman"
     monthly:
       title: Monthly breakdown
       subtitle: Value at each month's end, zakat for years completed in the month, and payments.

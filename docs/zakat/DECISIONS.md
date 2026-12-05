@@ -73,3 +73,14 @@ that change results.
 | T27 | Tests run one file at a time with `PARALLEL_WORKERS=1`. **(build)** | The dev container runs out of memory in parallel. |
 | T28 | Rubocop runs without `-a` on the whole project, and ERB lint runs on the ERB files this branch changed. **(build)** | The working copy has CRLF line endings in thousands of untouched files. Autocorrect would rewrite them, and lint and snapshot tests fail on them. Those failures are not from this branch. |
 | T29 | The full suite before pushing is the zakat tests plus the tests for every other file this branch changed. **(owner)** | Untouched files fail only because of CRLF. |
+
+## Hanbali (branch `feature/zakat-hanbali`)
+
+| # | Decision | Why |
+|---|---|---|
+| H1 | `Zakat::Madhhab::Hanbali` subclasses the Shafi'i class and overrides only what differs (sources, the daily trade check, debts, combined nisab, pooled lots, the `lowest` basis, the receivable note). **(build)** | `hanbali.md` §2 says the account mapping is the same as Shafi'i. A test compares the two mappings case by case, so drift shows up. |
+| H2 | Shafi'i answers the new engine questions explicitly: `combined_nisab?` false, `pooled_lots?` false, `default_nisab_basis` "gold". **(build)** | `SPEC.md` §8: new options default to Shafi'i behavior. |
+| H3 | Each Hanbali rule gets a Hanbali source. Modern assets with no classical text (deposits, retirement, long-term shares, crypto) show "No source" rather than a Shafi'i fatwa. **(build)** | `hanbali.md` scope rule: mu'tamad only. |
+| H4 | Q1: every liability is deducted in full, due now or deferred. **(owner, 2026-12-05)** Q3: goods acquired by the owner's own act with trade intent are trade goods, purchase or accepted gift; only inheritance is excluded. **(owner, 2026-12-05)** Q2, Q4–Q6 follow the spec's recommendations: debts checked on the due date only, insolvent receivables paid for past years on collection, overpayment carried forward, modern assets as in the shared spec. **(spec recommendation)** | Rulings from the project owner and the spec. |
+| H5 | Hanbali is in `Zakat::Madhhab::REGISTRY` but not yet in `ZakatProfile::MADHHABS`, so users cannot pick it until the calculator applies combining, pooled lots and debt deduction. **(build)** | Picking it now would show Shafi'i-style numbers under a Hanbali label. |
+| H6 | The `lowest` basis is computed by the class, but the profile cannot store it yet: the database check allows only `gold` and `silver`, so it needs a migration with the engine step. **(build)** | No migrations without asking. |

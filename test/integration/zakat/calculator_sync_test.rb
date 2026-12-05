@@ -48,7 +48,7 @@ class Zakat::CalculatorSyncTest < ActiveSupport::TestCase
     sync(@account)
 
     assert_equal 100, result.paid
-    assert_in_delta 147.5, result.remaining, 0.001, "2.5% of 9,900 minus 100 paid"
+    assert_equal 150, result.remaining, "2.5% of 10,000 on the due date minus 100 paid later"
   end
 
   # Spec test 12

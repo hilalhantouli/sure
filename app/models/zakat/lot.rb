@@ -1,11 +1,10 @@
 # Money that entered one category on one day and has its own hawl (spec §6.4).
-# Amount is today's value in the family currency, or for gold and silver the
-# account's value today. `account` is set only for gold and silver lots.
-Zakat::Lot = Data.define(:start_date, :amount, :due_date, :account) do
-  def initialize(start_date:, amount:, due_date: Zakat::HijriDate.anniversary(start_date), account: nil)
-    super(start_date: start_date, amount: amount.to_d, due_date: due_date, account: account)
+# For an open lot, `amount` is today's value; for a completed hawl, it is the
+# value on the due date. Amounts are in the family currency.
+Zakat::Lot = Data.define(:start_date, :amount, :due_date) do
+  def initialize(start_date:, amount:, due_date: Zakat::HijriDate.anniversary(start_date))
+    super(start_date: start_date, amount: amount.to_d, due_date: due_date)
   end
-
   def matured?(today)
     due_date <= today
   end

@@ -47,7 +47,7 @@ class Zakat::CalculatorTest < ActiveSupport::TestCase
 
   # Spec test 4
   test "hawl break: dropping below nisab for one day restarts the hawl" do
-    account = cash(10_000, since: 700)
+    account = cash(10_000, since: 500)
     balance(account, 300, 8000)
     balance(account, 299, 10_000)
 
@@ -75,10 +75,37 @@ class Zakat::CalculatorTest < ActiveSupport::TestCase
     balance(account, 50, 13_000)
 
     lots = result.category(:cash).lots
-    assert_equal [ @today - 500, @today - 100 ], lots.map(&:start_date)
+    assert_equal [ Zakat::HijriDate.anniversary(@today - 500) + 1, @today - 100 ], lots.map(&:start_date)
     assert_equal [ 10_000, 3000 ], lots.map(&:amount)
     assert_equal Zakat::HijriDate.anniversary(@today - 100), lots.last.due_date
     assert_equal 250, result.due
+  end
+
+  test "a completed year stays owed after the money is spent" do
+    account = cash(10_000, since: 400)
+    balance(account, 10, 0)
+
+    assert_equal :due, result.category(:cash).status
+    assert_equal 250, result.due
+  end
+
+  test "zakat is on the value on the due date, not today's value" do
+    account = cash(10_000, since: 400)
+    balance(account, 10, 20_000)
+
+    assert_equal 250, result.due
+    assert_equal 500, result.early_payment, "paying early covers today's full balance"
+  end
+
+  test "each completed year is owed separately, less Zakat category payments" do
+    account = cash(10_000, since: 800)
+    zakat = @family.categories.create!(name: "Zakat", color: "#0f766e", lucide_icon: "hand-coins")
+    create_transaction(account: account, amount: 250, category: zakat, date: @today - 5)
+
+    assert_equal 2, result.category(:cash).completed.size
+    assert_equal 500, result.due
+    assert_equal 250, result.paid
+    assert_equal 250, result.remaining
   end
 
   # Spec test 6
@@ -208,7 +235,7 @@ class Zakat::CalculatorTest < ActiveSupport::TestCase
 
     category = result.category(:trade)
     assert_equal :due, category.status
-    assert_equal 10_000, category.value_at_due
+    assert_equal [ 10_000 ], category.completed.map(&:amount)
     assert_equal 250, result.due
   end
 

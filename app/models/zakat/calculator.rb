@@ -225,57 +225,53 @@ class Zakat::Calculator
         hawl_start_date: rule == :every_day ? profile.hawl_start_date : nil
       ).outcome
 
-      due = if rule == :end_of_hawl
-        outcome.status == :due ? madhhab.rate * outcome.value_at_due : 0.to_d
-      else
-        madhhab.rate * outcome.lots.select { |lot| lot.matured?(today) }.sum(0.to_d, &:amount)
-      end
-
-      build_category(key, :money, money_nisab, values.last, values.last, outcome, due)
+      build_category(key, :money, money_nisab, values.last, values.last, outcome)
     end
 
+    # Gold and silver: nisab in pure grams, zakat on the money value. An
+    # account that becomes positive brings new metal (a new lot); one that
+    # empties takes from the newest lots; price changes are market moves.
     def metal_category(key, members)
       gram_series = members.map { |account| gram_series(account, key) }
       return price_missing_category(key, members) if gram_series.any?(&:nil?)
 
       grams = sum_series(gram_series)
+      values = sum_series(members.map { |account| money_series(account)[:values] })
+      flows = sum_series(members.map { |account| metal_flows(money_series(account)[:values]) }) if madhhab.lots?
       nisab = madhhab.nisab_grams(key)
       outcome = Zakat::HawlTracker.new(
-        dates: dates, values: grams, nisab: nisab, rule: madhhab.nisab_rule(key), hawl_start_date: profile.hawl_start_date
+        dates: dates, values: values, nisab_values: grams, flows: flows, nisab: nisab,
+        rule: madhhab.nisab_rule(key), hawl_start_date: profile.hawl_start_date
       ).outcome
 
-      lots = outcome.hawl_start ? metal_lots(members, outcome.hawl_start) : []
-      due = madhhab.rate * lots.select { |lot| lot.matured?(today) }.sum(0.to_d, &:amount)
-      value_today = members.sum(0.to_d) { |account| money_series(account)[:values].last }
-
-      build_category(key, :grams, nisab, grams.last, value_today, outcome.with(lots: lots), due)
+      build_category(key, :grams, nisab, grams.last, values.last, outcome)
     end
 
-    # Gold and silver: one lot per account, from its first day with a positive
-    # balance in its latest run, or the hawl start if that is later.
-    def metal_lots(members, hawl_start)
-      members.filter_map do |account|
-        values = money_series(account)[:values]
-        next unless values.last.positive?
-
-        last_empty = values.rindex { |value| value <= 0 }
-        first_positive = dates[last_empty ? last_empty + 1 : 0]
-        Zakat::Lot.new(start_date: [ first_positive, hawl_start ].max, amount: values.last, account: account)
+    def metal_flows(values)
+      values.each_with_index.map do |value, index|
+        previous = index.zero? ? 0.to_d : values[index - 1]
+        if previous <= 0 && value.positive? then value
+        elsif previous.positive? && value <= 0 then -previous
+        else 0.to_d
+        end
       end
     end
 
     def price_missing_category(key, members)
       value_today = members.sum(0.to_d) { |account| money_series(account)[:values].last }
       outcome = Zakat::HawlTracker::Outcome.new(status: :price_missing)
-      build_category(key, :grams, madhhab.nisab_grams(key), 0.to_d, value_today, outcome, 0.to_d)
+      build_category(key, :grams, madhhab.nisab_grams(key), 0.to_d, value_today, outcome)
     end
 
-    def build_category(key, unit, nisab, wealth_today, value_today, outcome, due)
+    # Due is the sum over every completed hawl, each at its value on its due
+    # date.
+    def build_category(key, unit, nisab, wealth_today, value_today, outcome)
       Zakat::Result::Category.new(
         key: key, unit: unit, nisab: nisab, nisab_rule: madhhab.nisab_rule(key),
         wealth_today: wealth_today, value_today: value_today, status: outcome.status,
         hawl_start: outcome.hawl_start, due_date: outcome.due_date, broke_on: outcome.broke_on,
-        lots: outcome.lots, due: due, value_at_due: outcome.value_at_due
+        lots: outcome.lots, completed: outcome.completed,
+        due: madhhab.rate * outcome.completed.sum(0.to_d, &:amount)
       )
     end
 
@@ -308,10 +304,11 @@ class Zakat::Calculator
 
     # --- Paid ---------------------------------------------------------------
 
-    # Payments count from the earliest open hawl start, or for one Hijri year
-    # back when no hawl is running.
+    # Payments count from the start of the earliest hawl still owed or open,
+    # or for one Hijri year back when there is none.
     def paid_from(categories)
-      categories.filter_map(&:hawl_start).min || Zakat::HijriDate.shift_years(today, -1)
+      starts = categories.flat_map { |category| category.completed.map(&:start_date) + [ category.hawl_start ] }
+      starts.compact.min || Zakat::HijriDate.shift_years(today, -1)
     end
 
     def payments
@@ -335,7 +332,7 @@ class Zakat::Calculator
       list = []
       list << Zakat::Result::Alert.new(key: :price_missing, params: { basis: profile.nisab_basis }) if money_nisab.nil?
       categories.each do |category|
-        next unless category.broke_on
+        next unless category.broke_on && profile.hawl_start_date
 
         list << Zakat::Result::Alert.new(key: :hawl_broke, params: { category: category.key, broke_on: category.broke_on, new_start: category.hawl_start })
       end
@@ -355,9 +352,7 @@ class Zakat::Calculator
         end
         months = month..month.end_of_month
         due = categories.sum(0.to_d) do |category|
-          lots = category.lots.select { |lot| months.cover?(lot.due_date) }.sum(0.to_d, &:amount)
-          trade = category.nisab_rule == :end_of_hawl && category.status == :due && months.cover?(category.due_date) ? category.value_at_due : 0
-          madhhab.rate * (lots + trade)
+          madhhab.rate * category.completed.select { |lot| months.cover?(lot.due_date) }.sum(0.to_d, &:amount)
         end
 
         Zakat::Result::Month.new(month: month, wealth: wealth, due: due, paid: paid_between(month, month_end))

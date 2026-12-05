@@ -9,8 +9,7 @@ Zakat::Result = Data.define(
   end
 
   def nearest_due_date
-    categories.flat_map { |category| category.lots.map(&:due_date) + [ category.due_date ] }
-      .compact.select { |date| date >= today }.min
+    categories.filter_map(&:due_date).select { |date| date >= today }.min
   end
 end
 
@@ -19,7 +18,7 @@ class Zakat::Result
   # silver and money otherwise; `value_today` is always money.
   Category = Data.define(
     :key, :unit, :nisab, :nisab_rule, :wealth_today, :value_today, :status,
-    :hawl_start, :due_date, :broke_on, :lots, :due, :value_at_due
+    :hawl_start, :due_date, :broke_on, :lots, :completed, :due
   ) do
     def due_date_hijri
       due_date && Zakat::HijriDate.from_date(due_date)
@@ -39,8 +38,9 @@ class Zakat::Result
       nisab - wealth_today
     end
 
-    def upcoming_lots(today)
-      lots.reject { |lot| lot.matured?(today) }
+    # Zakat at today's value if each open lot completed its year now.
+    def upcoming_estimate(rate)
+      rate * lots.sum(0.to_d, &:amount)
     end
   end
 
@@ -51,7 +51,7 @@ class Zakat::Result
   end
 
   # One month of the breakdown: wealth at month end per category (money),
-  # zakat on lots that mature in the month (estimated at today's value), and
-  # the Zakat category payments in the month.
+  # zakat on hawls completed in the month, and the Zakat category payments in
+  # the month.
   Month = Data.define(:month, :wealth, :due, :paid)
 end

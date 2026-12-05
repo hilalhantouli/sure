@@ -9,7 +9,7 @@ class Zakat::HawlTrackerTest < ActiveSupport::TestCase
   end
 
   test "below nisab today means no hawl and no zakat" do
-    outcome = track(values: [ 5000 ] * 799 + [ 999 ])
+    outcome = track(values: [ 0 ] * 600 + [ 5000 ] * 199 + [ 999 ])
 
     assert_equal :below_nisab, outcome.status
     assert_nil outcome.hawl_start
@@ -28,7 +28,7 @@ class Zakat::HawlTrackerTest < ActiveSupport::TestCase
 
     assert_equal :due, outcome.status
     assert_equal @dates.first, outcome.hawl_start
-    assert_equal Zakat::HijriDate.anniversary(@dates.first), outcome.due_date
+    assert_equal Zakat::HijriDate.anniversary(@dates.first), outcome.completed.first.due_date
     assert_equal [ 2000 ], outcome.lots.map(&:amount)
   end
 
@@ -39,8 +39,9 @@ class Zakat::HawlTrackerTest < ActiveSupport::TestCase
 
     assert_equal @dates[501], outcome.hawl_start
     assert_equal Zakat::HijriDate.anniversary(@dates[501]), outcome.due_date
-    assert_equal :in_hawl, outcome.status
-    assert outcome.lots.none? { |lot| lot.matured?(@today) }
+    assert_equal [ @dates[501] ], outcome.lots.map(&:start_date)
+    assert_equal [ Zakat::HijriDate.anniversary(@dates.first) ], outcome.completed.map(&:due_date),
+                 "the year completed before the break stays owed"
   end
 
   test "a break after the user's own hawl start is reported" do
@@ -62,42 +63,42 @@ class Zakat::HawlTrackerTest < ActiveSupport::TestCase
   end
 
   test "salary mid-year gets its own lot and due date" do
-    values = [ 2000 ] * 400 + [ 2500 ] * 400
+    values = [ 2000 ] * 700 + [ 2500 ] * 100
     flows = [ 0 ] * 800
-    flows[400] = 500
-    outcome = track(values: values, flows: flows, hawl_start_date: @dates[300])
+    flows[700] = 500
+    outcome = track(values: values, flows: flows, hawl_start_date: @dates[600])
 
-    assert_equal [ @dates[300], @dates[400] ], outcome.lots.map(&:start_date)
+    assert_equal [ @dates[600], @dates[700] ], outcome.lots.map(&:start_date)
     assert_equal [ 2000, 500 ], outcome.lots.map(&:amount)
-    assert_equal Zakat::HijriDate.anniversary(@dates[400]), outcome.lots.last.due_date
+    assert_equal Zakat::HijriDate.anniversary(@dates[700]), outcome.lots.last.due_date
   end
 
   test "a withdrawal takes from the newest lot first" do
-    values = [ 2000 ] * 400 + [ 2500 ] * 100 + [ 2200 ] * 300
+    values = [ 2000 ] * 700 + [ 2500 ] * 50 + [ 2200 ] * 50
     flows = [ 0 ] * 800
-    flows[400] = 500
-    flows[500] = -300
-    outcome = track(values: values, flows: flows, hawl_start_date: @dates[300])
+    flows[700] = 500
+    flows[750] = -300
+    outcome = track(values: values, flows: flows, hawl_start_date: @dates[600])
 
     assert_equal [ 2000, 200 ], outcome.lots.map(&:amount)
   end
 
   test "a withdrawal larger than the newest lot moves on to the older one" do
-    values = [ 3000 ] * 400 + [ 3500 ] * 100 + [ 2800 ] * 300
+    values = [ 3000 ] * 700 + [ 3500 ] * 50 + [ 2800 ] * 50
     flows = [ 0 ] * 800
-    flows[400] = 500
-    flows[500] = -700
-    outcome = track(values: values, flows: flows, hawl_start_date: @dates[300])
+    flows[700] = 500
+    flows[750] = -700
+    outcome = track(values: values, flows: flows, hawl_start_date: @dates[600])
 
-    assert_equal [ @dates[300] ], outcome.lots.map(&:start_date)
+    assert_equal [ @dates[600] ], outcome.lots.map(&:start_date)
     assert_equal [ 2800 ], outcome.lots.map(&:amount)
   end
 
   test "market moves are spread over the lots by size" do
-    values = [ 3000 ] * 400 + [ 4000 ] * 100 + [ 4400 ] * 300
+    values = [ 3000 ] * 700 + [ 4000 ] * 50 + [ 4400 ] * 50
     flows = [ 0 ] * 800
-    flows[400] = 1000
-    outcome = track(values: values, flows: flows, hawl_start_date: @dates[300])
+    flows[700] = 1000
+    outcome = track(values: values, flows: flows, hawl_start_date: @dates[600])
 
     assert_equal [ 3300, 1100 ], outcome.lots.map(&:amount)
   end
@@ -109,13 +110,47 @@ class Zakat::HawlTrackerTest < ActiveSupport::TestCase
     assert_equal 1, outcome.lots.size
   end
 
-  test "only matured lots are due" do
+  test "a lot is recorded when its year completes and starts its next year; newer lots stay open" do
     values = [ 2000 ] * 790 + [ 2500 ] * 10
     flows = [ 0 ] * 800
     flows[790] = 500
     outcome = track(values: values, flows: flows, hawl_start_date: @dates[100])
 
-    assert_equal [ true, false ], outcome.lots.map { |lot| lot.matured?(@today) }
+    first_due = Zakat::HijriDate.anniversary(@dates[100])
+    assert_equal [ 2000 ], outcome.completed.map(&:amount)
+    assert_equal [ first_due + 1, @dates[790] ], outcome.lots.map(&:start_date)
+  end
+
+  test "money spent after its due date stays owed" do
+    values = [ 0 ] * 100 + [ 2000 ] * 600 + [ 0 ] * 100
+    outcome = track(values: values, flows: [ 0 ] * 800)
+
+    assert_equal :due, outcome.status
+    assert_equal [ 2000 ], outcome.completed.map(&:amount)
+    assert_empty outcome.lots
+  end
+
+  test "the zakat is on the value on the due date, not today's value" do
+    due_index = @dates.index(Zakat::HijriDate.anniversary(@dates[100]))
+    values = [ 0 ] * 100 + [ 2000 ] * (due_index - 99) + [ 5000 ] * (799 - due_index)
+    outcome = track(values: values, flows: [ 0 ] * 800)
+
+    assert_equal [ 2000 ], outcome.completed.map(&:amount)
+    assert_equal [ 5000 ], outcome.lots.map(&:amount)
+  end
+
+  test "each completed year is owed separately" do
+    outcome = track(values: [ 2000 ] * 800, flows: [ 0 ] * 800)
+
+    first_due = Zakat::HijriDate.anniversary(@dates.first)
+    assert_equal [ first_due, Zakat::HijriDate.anniversary(first_due + 1) ], outcome.completed.map(&:due_date)
+    assert_equal [ 2000, 2000 ], outcome.completed.map(&:amount)
+  end
+
+  test "trade: each completed year at or above nisab is owed" do
+    outcome = track(values: [ 2000 ] * 800, rule: :end_of_hawl)
+
+    assert_equal [ 2000, 2000 ], outcome.completed.map(&:amount)
   end
 
   test "trade: below nisab mid-year but above at the hawl end is due" do
@@ -127,8 +162,8 @@ class Zakat::HawlTrackerTest < ActiveSupport::TestCase
     outcome = track(values: values, rule: :end_of_hawl)
 
     assert_equal :due, outcome.status
-    assert_equal start, outcome.hawl_start
-    assert_equal 1200, outcome.value_at_due
+    assert_equal [ start ], outcome.completed.map(&:start_date)
+    assert_equal [ 1200 ], outcome.completed.map(&:amount)
   end
 
   test "trade: below nisab on the due date is not due and a new hawl starts the next day" do
@@ -150,7 +185,7 @@ class Zakat::HawlTrackerTest < ActiveSupport::TestCase
     outcome = track(values: values, rule: :end_of_hawl)
 
     assert_equal :due, outcome.status
-    assert_equal 1500, outcome.value_at_due
+    assert_equal [ 1500 ], outcome.completed.map(&:amount)
   end
 
   test "trade: no stock today means no hawl" do

@@ -31,6 +31,7 @@ class Zakat::Calculator
         advance_credit: [ paid - due, 0 ].max,
         early_payment: categories.select(&:meets_nisab?).sum(0.to_d) { |category| madhhab.rate * category.value_today },
         money_nisab: money_nisab,
+        debts: debts_today,
         categories: categories,
         line_items: line_items,
         liabilities: liabilities,
@@ -232,6 +233,8 @@ class Zakat::Calculator
     # --- Categories ---------------------------------------------------------
 
     def build_categories
+      return combined_categories if madhhab.combined_nisab?
+
       CATEGORIES.filter_map do |key|
         members = members(key)
         next if members.empty?
@@ -300,6 +303,136 @@ class Zakat::Calculator
       )
     end
 
+    # --- Combined nisab (Hanbali, hanbali.md §4) ----------------------------
+
+    def zakatable_members
+      CATEGORIES.flat_map { |key| members(key) }
+    end
+
+    # One card for the combined money (the hawl, lots and amounts), then one
+    # card per category showing its share.
+    def combined_categories
+      members = zakatable_members
+      return [] if members.empty?
+
+      [ combined_category(members) ] + CATEGORIES.filter_map do |key|
+        category_members = members(key)
+        next if category_members.empty?
+
+        combined_share_category(key, category_members)
+      end
+    end
+
+    # All money-type wealth is pooled: the hawl and the lots run on its total
+    # value, and moving value between cash, gold, silver, trade and shares is a
+    # transfer, not new money (D-12, D-45). The nisab is checked every day on
+    # the parts: gold g / 85 + silver g / 595 + other money / cash nisab (D-13).
+    def combined_category(members)
+      parts = combined_parts
+      return combined_price_missing(members) unless parts
+
+      values = pooled_values
+      flows = sum_series(members.map { |account| money_series(account)[:flows] }) if madhhab.lots?
+      outcome = Zakat::HawlTracker.new(
+        dates: dates, values: values, nisab_values: parts, nisab: 1, flows: flows,
+        rule: :every_day, hawl_start_date: profile.hawl_start_date
+      ).outcome
+
+      completed = outcome.completed.map { |lot| after_debts(lot, values, parts) }
+      @zeroed_by_debts = outcome.completed.zip(completed).any? { |before, after| before.amount.positive? && after.amount.zero? }
+      status = if completed.any? { |lot| lot.amount.positive? } then :due
+      elsif outcome.lots.any? then :in_hawl
+      else :below_nisab
+      end
+
+      Zakat::Result::Category.new(
+        key: :combined, unit: :parts, nisab: 1.to_d, nisab_rule: :every_day,
+        wealth_today: net_parts(parts.last, debts_today), value_today: [ values.last - debts_today, 0 ].max,
+        status: status, hawl_start: outcome.hawl_start, due_date: outcome.due_date, broke_on: outcome.broke_on,
+        lots: outcome.lots, completed: completed, due: madhhab.rate * completed.sum(0.to_d, &:amount)
+      )
+    end
+
+    def combined_share_category(key, members)
+      grams = METALS.include?(key) ? sum_series(members.map { |account| gram_series(account, key) || [ 0.to_d ] * dates.size }).last : nil
+      value = members.sum(0.to_d) { |account| value_series(account).last }
+
+      Zakat::Result::Category.new(
+        key: key, unit: grams ? :grams : :money, nisab: nil, nisab_rule: :every_day,
+        wealth_today: grams || value, value_today: value, status: :combined,
+        hawl_start: nil, due_date: nil, broke_on: nil, lots: [], completed: [], due: 0.to_d
+      )
+    end
+
+    def combined_price_missing(members)
+      Zakat::Result::Category.new(
+        key: :combined, unit: :parts, nisab: 1.to_d, nisab_rule: :every_day, wealth_today: 0.to_d,
+        value_today: members.sum(0.to_d) { |account| value_series(account).last }, status: :price_missing,
+        hawl_start: nil, due_date: nil, broke_on: nil, lots: [], completed: [], due: 0.to_d
+      )
+    end
+
+    def pooled_values
+      @pooled_values ||= sum_series(zakatable_members.map { |account| value_series(account) })
+    end
+
+    # Daily nisab parts, or nil when the cash nisab or a metal's grams cannot
+    # be worked out (a price is missing).
+    def combined_parts
+      return @combined_parts if defined?(@combined_parts)
+
+      @combined_parts = begin
+        gold = members(:gold).map { |account| gram_series(account, :gold) }
+        silver = members(:silver).map { |account| gram_series(account, :silver) }
+        if money_nisab&.positive? && (gold + silver).none?(&:nil?)
+          gold_grams = sum_series(gold)
+          silver_grams = sum_series(silver)
+          money = sum_series(%i[cash trade shares].flat_map { |key| members(key) }.map { |account| money_series(account)[:values] })
+          dates.each_index.map do |i|
+            madhhab.nisab_parts(gold_grams: gold_grams[i], silver_grams: silver_grams[i], money: money[i], money_nisab: money_nisab)
+          end
+        end
+      end
+    end
+
+    # Debts are deducted on the due date, from the combined wealth as a whole
+    # (D-08–D-10, Q1, Q2): the lot keeps its share of what is left, and nothing
+    # is due if what is left is below the nisab.
+    def after_debts(lot, values, parts)
+      return lot unless madhhab.deduct_debts?
+
+      index = dates.index(lot.due_date)
+      debts = debt_series[index]
+      return lot if debts.zero?
+
+      total = values[index]
+      left = [ total - debts, 0 ].max
+      amount = if total.positive? && net_parts(parts[index], debts) >= 1
+        lot.amount * left / total
+      else
+        0.to_d
+      end
+      Zakat::Lot.new(start_date: lot.start_date, amount: amount, due_date: lot.due_date)
+    end
+
+    def net_parts(parts, debts)
+      return parts unless madhhab.deduct_debts? && money_nisab&.positive?
+
+      parts - debts / money_nisab
+    end
+
+    # The balance owed on every liability, per day, in the family currency.
+    def debt_series
+      @debt_series ||= sum_series(accounts.select(&:liability?).map do |account|
+        rates = fx_rates(account)
+        native_series[account.id][:values].each_with_index.map { |value, i| rates[i] ? [ value, 0 ].max * rates[i] : 0.to_d }
+      end)
+    end
+
+    def debts_today
+      madhhab.deduct_debts? ? debt_series.last : 0.to_d
+    end
+
     # --- Explanation table --------------------------------------------------
 
     def line_items
@@ -356,6 +489,10 @@ class Zakat::Calculator
     def alerts(categories)
       list = []
       list << Zakat::Result::Alert.new(key: :price_missing, params: { basis: profile.nisab_basis }) if money_nisab.nil?
+      if profile.nisab_basis == "lowest" && money_nisab && [ profile.gold_price_per_gram, profile.silver_price_per_gram ].compact.size == 1
+        list << Zakat::Result::Alert.new(key: :enter_both_prices)
+      end
+      list << Zakat::Result::Alert.new(key: :below_nisab_after_debts) if @zeroed_by_debts
       categories.each do |category|
         next unless category.broke_on && profile.hawl_start_date
 
@@ -385,7 +522,8 @@ class Zakat::Calculator
         month_end = [ month.end_of_month, today ].min
         index = dates.index(month_end)
         wealth = categories.to_h do |category|
-          [ category.key, members(category.key).sum(0.to_d) { |account| value_series(account)[index] } ]
+          value = category.key == :combined ? pooled_values[index] : members(category.key).sum(0.to_d) { |account| value_series(account)[index] }
+          [ category.key, value ]
         end
         months = month..month.end_of_month
         due = categories.sum(0.to_d) do |category|

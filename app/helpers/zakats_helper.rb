@@ -7,9 +7,14 @@ module ZakatsHelper
     t("zakats.show.grams", grams: number_with_precision(grams || 0, precision: 2, strip_insignificant_zeros: true))
   end
 
-  # A category's nisab or wealth, in grams for gold and silver.
+  # A category's nisab or wealth: grams for gold and silver, nisab parts for
+  # the combined card, money otherwise.
   def zakat_measure(category, amount)
-    category.unit == :grams ? zakat_grams(amount) : zakat_money(amount)
+    case category.unit
+    when :grams then zakat_grams(amount)
+    when :parts then t("zakats.show.parts", parts: number_with_precision(amount || 0, precision: 3, strip_insignificant_zeros: true))
+    else zakat_money(amount)
+    end
   end
 
   def zakat_dates(date)
@@ -42,6 +47,7 @@ module ZakatsHelper
     when :due then :warning
     when :in_hawl then :info
     when :price_missing then :error
+    when :combined then :info
     else :neutral
     end
     render DS::Pill.new(label: t("zakats.statuses.#{category.status}"), tone: tone)

@@ -1,11 +1,11 @@
-<%# locals: (result:) %>
+<%# locals: (result:, madhhab:) %>
 
 <%= render DS::Card.new do %>
   <div class="flex items-start gap-3">
     <%= icon "hand-coins", class: "mt-0.5" %>
     <div class="space-y-1">
       <h2 class="text-base font-medium text-primary"><%= t("zakats.early_payment.title") %></h2>
-      <p class="text-sm text-secondary"><%= t("zakats.early_payment.description") %></p>
+      <p class="text-sm text-secondary"><%= t("zakats.early_payment.description.#{madhhab.key}") %></p>
       <p class="text-xl font-medium text-primary tabular-nums privacy-sensitive"><%= zakat_money(result.early_payment) %></p>
     </div>
   </div>

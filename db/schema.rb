@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_100100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_05_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -3207,7 +3207,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_100100) do
     t.datetime "updated_at", null: false
     t.index ["user_id"], name: "index_zakat_profiles_on_user_id", unique: true
     t.check_constraint "gold_price_per_gram IS NULL OR gold_price_per_gram >= 0::numeric", name: "chk_zakat_profiles_gold_price"
-    t.check_constraint "nisab_basis::text = ANY (ARRAY['gold'::character varying, 'silver'::character varying]::text[])", name: "chk_zakat_profiles_nisab_basis"
+    t.check_constraint "nisab_basis::text = ANY (ARRAY['gold'::character varying, 'silver'::character varying, 'lowest'::character varying]::text[])", name: "chk_zakat_profiles_nisab_basis"
     t.check_constraint "silver_price_per_gram IS NULL OR silver_price_per_gram >= 0::numeric", name: "chk_zakat_profiles_silver_price"
   end
 

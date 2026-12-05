@@ -24,7 +24,10 @@ en:
         dhu_al_hijjah: Dhu al-Hijjah
     show:
       title: Zakat
-      subtitle: "Zakat (obligatory alms) on your accounts, following the Shafi'i school. Computed from your balances each time you open this page."
+      subtitle:
+        shafii: "Zakat (obligatory alms) on your accounts, following the Shafi'i school. Computed from your balances each time you open this page."
+        hanbali: "Zakat (obligatory alms) on your accounts, following the Hanbali school. Computed from your balances each time you open this page."
+      parts: "%{parts} of the nisab"
       both_dates: "%{gregorian} (%{hijri})"
       grams: "%{grams} g"
       none: "-"
@@ -45,7 +48,9 @@ en:
       no_hawl: No hawl (one lunar year) is running.
     early_payment:
       title: Pay everything now
-      description: "Paying early is allowed in the Shafi'i school. This is 2.5% of today's value in every category at or above its nisab."
+      description:
+        shafii: "Paying early is allowed in the Shafi'i school. This is 2.5% of today's value in every category at or above its nisab."
+        hanbali: "Paying early is allowed in the Hanbali school, up to two years ahead. This is 2.5% of today's combined value after debts, if it is at or above the nisab."
     categories:
       title: Categories
       none: No zakatable accounts.
@@ -55,6 +60,7 @@ en:
       trade: Trade goods
       shares: Shares
       exempt: Exempt
+      combined: All money combined (Hanbali)
       nisab: Nisab (minimum threshold)
       wealth_today: Today
       nisab_rule: Nisab check
@@ -73,14 +79,21 @@ en:
       below_nisab: Below nisab
       price_missing: Price needed
       empty: Nothing held
+      combined: Counted in the combined nisab
     nisab_rules:
       every_day: Every day of the hawl
       end_of_hawl: At the end of the hawl only
     metals:
       gold: gold
       silver: silver
+      lowest: gold or silver
+    madhhabs:
+      shafii: "Shafi'i"
+      hanbali: Hanbali
     alerts:
       syncing: Balances are updating; figures may change.
+      enter_both_prices: Enter both the gold and the silver price for the Hanbali nisab (the lower of the two).
+      below_nisab_after_debts: A hawl completed, but after deducting your debts the rest was below the nisab, so no zakat is due for it (Hanbali).
       price_missing: "Enter today's %{metal} price per gram to compute the cash nisab."
       hawl_broke: "%{category}: the hawl broke on %{broke_on}; the new hawl started on %{new_start}."
       negative_balance: "%{account} has a negative balance; it counts as zero."
@@ -98,7 +111,9 @@ en:
       zakatable: Zakatable
       source: Source
       pure_grams: "Pure metal: %{grams}"
-      liabilities_title: "Debts: not deducted (Shafi'i)"
+      liabilities_title:
+        shafii: "Debts: not deducted (Shafi'i)"
+        hanbali: "Debts: deducted (Hanbali)"
     rules:
       cash_deposit: Cash and deposits count in full.
       withdrawable_account: Withdrawable account counts at its percent.
@@ -185,10 +200,13 @@ en:
       silver_price: Silver price per gram (pure)
       price_currency: Price currency
       family_currency: "Family currency (%{currency})"
+      madhhab: School (madhhab)
+      madhhab_hint: Switching school also sets its default cash nisab basis.
       nisab_basis: Cash nisab basis
       bases:
-        gold: 85 g of gold (default)
+        gold: 85 g of gold
         silver: 595 g of silver
+        lowest: The lower of 85 g gold and 595 g silver
       hawl_start_date: Your hawl start date (optional)
       prices_hint: The same prices are used for every day in the window.
       save: Save settings
@@ -228,18 +246,33 @@ en:
       save: Save
     rules_section:
       title: Rules, sources and limits
-      rules_title: "Rules (Shafi'i)"
+      rules_title:
+        shafii: "Rules (Shafi'i)"
+        hanbali: Rules (Hanbali)
       rules:
-        rate: Zakat is 2.5%.
-        hawl: Hawl is one Hijri (lunar) year, from a date to the same Hijri date next year.
-        nisab: "Gold nisab is 85 g of pure gold; silver nisab is 595 g; cash nisab is 85 g of gold (or 595 g of silver) at today's price."
-        every_day: Cash, gold, silver and shares must stay at or above nisab every day of the hawl; one day below starts a new hawl.
-        trade: Trade goods are checked at the end of the hawl only.
-        lots: New money starts its own hawl; withdrawals come from the newest money first.
-        owed: Once a hawl completes, zakat stays owed at the value on the due date, even if the money is spent later. Each completed year is owed separately.
-        debts: Debts you owe are not deducted.
-        no_combining: Categories are not combined; each has its own nisab and hawl.
-        jewelry: Worn, permissible jewelry is exempt; hoarded jewelry counts.
+        hanbali:
+          rate: Zakat is 2.5%.
+          hawl: Hawl is one Hijri (lunar) year, from a date to the same Hijri date next year.
+          nisab: "Gold nisab is 85 g; silver nisab is 595 g; the cash nisab is the lower of the two at today's prices (better for the poor)."
+          combined: "All money is combined to reach the nisab: gold and silver by parts (grams / 85 + grams / 595), cash, trade goods and shares by value."
+          every_day: The combined wealth must stay at or above nisab every day of the hawl, trade goods included; one day below starts a new hawl.
+          exchange: Exchanging one kind of money for another (cash for gold, cash for trade goods) keeps its hawl.
+          lots: New money from outside starts its own hawl but counts toward the nisab at once.
+          debts: "Debts are deducted on the due date, due now or deferred: the rest must still reach the nisab."
+          trade: Goods acquired by your own act (purchase or accepted gift) with the intent to trade are trade goods; inherited goods are not.
+          jewelry: Worn, permissible jewelry is exempt; hoarded jewelry counts.
+          owed: Once a hawl completes, zakat stays owed at the value on the due date. Each completed year is owed separately.
+        shafii:
+          rate: Zakat is 2.5%.
+          hawl: Hawl is one Hijri (lunar) year, from a date to the same Hijri date next year.
+          nisab: "Gold nisab is 85 g of pure gold; silver nisab is 595 g; cash nisab is 85 g of gold (or 595 g of silver) at today's price."
+          every_day: Cash, gold, silver and shares must stay at or above nisab every day of the hawl; one day below starts a new hawl.
+          trade: Trade goods are checked at the end of the hawl only.
+          lots: New money starts its own hawl; withdrawals come from the newest money first.
+          owed: Once a hawl completes, zakat stays owed at the value on the due date, even if the money is spent later. Each completed year is owed separately.
+          debts: Debts you owe are not deducted.
+          no_combining: Categories are not combined; each has its own nisab and hawl.
+          jewelry: Worn, permissible jewelry is exempt; hoarded jewelry counts.
       limits_title: Assumptions and limits
       limits:
         prices: Gold and silver prices are entered by you and used for the whole window.
@@ -250,4 +283,9 @@ en:
         window: Only the last three Hijri years are checked.
         fx: A day without an exchange rate uses the latest earlier rate.
         unsupported: Not supported yet - crops, livestock, rikaz (buried treasure), full company zakat, zakat al-fitr, other madhhabs.
+      madhhab_limits:
+        hanbali:
+          debts_timing: Debts are checked on the due date only, and deducted from the combined wealth as a whole.
+          one_price: With only one metal price entered, that price sets the cash nisab.
+          not_supported: "Not supported yet - offsetting debts against surplus personal property first, and the small shortfall tolerated in the nisab itself."
       sources_title: Sources

@@ -3,7 +3,7 @@
 <div class="@container space-y-8 pb-6 lg:pb-12">
   <header>
     <h1 class="text-2xl font-semibold text-primary"><%= t(".title") %></h1>
-    <p class="text-sm text-secondary mt-1"><%= t(".subtitle") %></p>
+    <p class="text-sm text-secondary mt-1"><%= t(".subtitle.#{@madhhab.key}") %></p>
   </header>
 
   <%= render "alerts", result: @result, syncing: @syncing %>
@@ -12,7 +12,7 @@
     <%= render DS::EmptyState.new(icon: "hand-coins", title: t(".empty.title"), description: t(".empty.description")) %>
   <% else %>
     <%= render "summary", result: @result %>
-    <%= render "early_payment", result: @result %>
+    <%= render "early_payment", result: @result, madhhab: @madhhab %>
     <%= render "categories", result: @result, madhhab: @madhhab %>
     <%= render "explanation", result: @result, madhhab: @madhhab %>
     <%= render "monthly", result: @result %>

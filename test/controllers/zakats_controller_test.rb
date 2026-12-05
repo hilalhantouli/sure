@@ -133,6 +133,33 @@ class ZakatsControllerTest < ActionDispatch::IntegrationTest
     assert_select "section", text: /Enter today's gold or silver price below to compute the cash nisab/
   end
 
+  test "picking Hanbali in the settings saves it with the lowest basis" do
+    patch zakat_path, params: { zakat_profile: { madhhab: "hanbali", nisab_basis: "gold" } }
+
+    assert_redirected_to zakat_path
+    assert_equal "hanbali", @profile.reload.madhhab
+    assert_equal "lowest", @profile.nisab_basis
+  end
+
+  test "the Hanbali page shows the combined card, deducted debts and the Hanbali rules" do
+    @profile.update!(madhhab: "hanbali")
+
+    get zakat_path
+
+    assert_response :success
+    assert_select "#zakat_category_combined", text: /All money combined \(Hanbali\)/
+    assert_select "#zakat_liabilities", text: /Deducted \(Hanbali\)/
+    assert_select "#zakat_rules", text: /Rules \(Hanbali\)/
+    assert_select "select[name='zakat_profile[nisab_basis]'] option[value='lowest']"
+  end
+
+  test "the Shafi'i settings do not offer the lowest basis" do
+    get zakat_path
+
+    assert_select "select[name='zakat_profile[madhhab]'] option[value='hanbali']"
+    assert_select "select[name='zakat_profile[nisab_basis]'] option[value='lowest']", count: 0
+  end
+
   test "the sidebar shows the Zakat link without the preview flag" do
     get root_path
 

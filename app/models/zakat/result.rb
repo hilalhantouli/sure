@@ -2,7 +2,7 @@
 # family currency.
 Zakat::Result = Data.define(
   :currency, :today, :due, :paid, :remaining, :advance_credit, :early_payment,
-  :money_nisab, :categories, :line_items, :liabilities, :alerts, :monthly
+  :money_nisab, :debts, :categories, :line_items, :liabilities, :alerts, :monthly
 ) do
   def category(key)
     categories.find { |category| category.key == key.to_sym }
@@ -15,7 +15,9 @@ end
 
 class Zakat::Result
   # One zakat category. `nisab` and `wealth_today` are grams for gold and
-  # silver and money otherwise; `value_today` is always money.
+  # silver, nisab parts for the combined card (Hanbali), and money otherwise;
+  # `value_today` is always money. `debts` on the result is what is deducted
+  # today (0 when the madhhab does not deduct debts).
   Category = Data.define(
     :key, :unit, :nisab, :nisab_rule, :wealth_today, :value_today, :status,
     :hawl_start, :due_date, :broke_on, :lots, :completed, :due

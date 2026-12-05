@@ -26,8 +26,8 @@
   <% end %>
 
   <% if result.liabilities.any? %>
-    <h3 class="text-base font-medium text-primary pt-2"><%= t("zakats.explanation.liabilities_title") %></h3>
-    <%= render DS::Table.new(rows: result.liabilities, label: t("zakats.explanation.liabilities_title"), id: "zakat_liabilities") do |table| %>
+    <h3 class="text-base font-medium text-primary pt-2"><%= t("zakats.explanation.liabilities_title.#{madhhab.key}") %></h3>
+    <%= render DS::Table.new(rows: result.liabilities, label: t("zakats.explanation.liabilities_title.#{madhhab.key}"), id: "zakat_liabilities") do |table| %>
       <% table.with_column(t("zakats.explanation.account")) { |item| item.account.name } %>
       <% table.with_column(t("zakats.explanation.balance"), numeric: true, class: "privacy-sensitive") { |item| zakat_money(item.balance, item.currency) } %>
       <% table.with_column(t("zakats.explanation.rule")) { |item| t("zakats.rules.#{item.rule_key}") } %>

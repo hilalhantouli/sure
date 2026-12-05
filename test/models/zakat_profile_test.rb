@@ -33,6 +33,38 @@ class ZakatProfileTest < ActiveSupport::TestCase
     assert_includes profile.errors.attribute_names, :madhhab
   end
 
+  test "accepts Hanbali with the lowest basis by default" do
+    profile = ZakatProfile.create!(user: @user, madhhab: "hanbali")
+
+    assert_equal "lowest", profile.nisab_basis
+  end
+
+  test "the lowest basis is Hanbali only" do
+    profile = ZakatProfile.new(user: @user, nisab_basis: "lowest")
+
+    assert_not profile.valid?
+    assert_includes profile.errors.attribute_names, :nisab_basis
+  end
+
+  test "switching madhhab takes its default basis unless one is picked" do
+    profile = ZakatProfile.create!(user: @user)
+
+    profile.update!(madhhab: "hanbali")
+    assert_equal "lowest", profile.nisab_basis
+
+    profile.update!(madhhab: "shafii")
+    assert_equal "gold", profile.nisab_basis
+
+    profile.update!(madhhab: "hanbali", nisab_basis: "silver")
+    assert_equal "silver", profile.nisab_basis
+  end
+
+  test "the database accepts the lowest basis" do
+    profile = ZakatProfile.create!(user: @user, madhhab: "hanbali")
+
+    assert_equal "lowest", profile.reload.nisab_basis
+  end
+
   test "rejects negative metal prices" do
     profile = ZakatProfile.new(user: @user, gold_price_per_gram: -1, silver_price_per_gram: -1)
 

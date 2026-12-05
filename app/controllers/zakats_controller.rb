@@ -21,6 +21,6 @@ class ZakatsController < ApplicationController
 
   private
     def profile_params
-      params.require(:zakat_profile).permit(:nisab_basis, :gold_price_per_gram, :silver_price_per_gram, :price_currency, :hawl_start_date)
+      params.require(:zakat_profile).permit(:madhhab, :nisab_basis, :gold_price_per_gram, :silver_price_per_gram, :price_currency, :hawl_start_date)
     end
 end

@@ -75,6 +75,7 @@ class Zakat::Madhhab::Hanbali < Zakat::Madhhab::Shafii
 
   # Cash nisab: the lower of the two, "better for the poor" (D-05).
   def default_nisab_basis = "lowest"
+  def nisab_bases = %w[lowest gold silver]
 
   # With the "lowest" basis and only one price entered, that price is used;
   # the page asks for both (hanbali.md §4).

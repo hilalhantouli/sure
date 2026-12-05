@@ -13,7 +13,9 @@
         <%= form.number_field :silver_price_per_gram, label: t("zakats.settings.silver_price"), step: "0.0001", min: 0 %>
         <%= form.select :price_currency, currency_picker_options_for_family,
                         { label: t("zakats.settings.price_currency"), include_blank: t("zakats.settings.family_currency", currency: Current.family.currency) } %>
-        <%= form.select :nisab_basis, ZakatProfile::NISAB_BASES.map { |basis| [ t("zakats.settings.bases.#{basis}"), basis ] },
+        <%= form.select :madhhab, ZakatProfile::MADHHABS.map { |key| [ t("zakats.madhhabs.#{key}"), key ] },
+                        { label: t("zakats.settings.madhhab"), help_text: t("zakats.settings.madhhab_hint") } %>
+        <%= form.select :nisab_basis, profile.madhhab_rules.nisab_bases.map { |basis| [ t("zakats.settings.bases.#{basis}"), basis ] },
                         { label: t("zakats.settings.nisab_basis") } %>
         <%= form.date_field :hawl_start_date, label: t("zakats.settings.hawl_start_date") %>
       </div>

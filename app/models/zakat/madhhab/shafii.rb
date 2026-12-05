@@ -68,6 +68,7 @@ class Zakat::Madhhab::Shafii
   def combined_nisab? = false
   def pooled_lots? = false
   def default_nisab_basis = "gold"
+  def nisab_bases = %w[gold silver]
 
   def rate = RATE
 

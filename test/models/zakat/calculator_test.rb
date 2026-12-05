@@ -1,0 +1,328 @@
+require "test_helper"
+
+class Zakat::CalculatorTest < ActiveSupport::TestCase
+  include EntriesTestHelper
+
+  # Gold at 100 per gram: money nisab = 85 g x 100 = 8,500 USD.
+  setup do
+    @user = users(:empty)
+    @family = @user.family
+    @today = Date.current
+    @profile = ZakatProfile.create!(user: @user, gold_price_per_gram: 100, silver_price_per_gram: 1)
+  end
+
+  # Spec test 1
+  test "below nisab: no zakat" do
+    cash(8000, since: 500)
+
+    category = result.category(:cash)
+    assert_equal :below_nisab, category.status
+    assert_equal 0, result.due
+    assert_equal 500, category.short_of_nisab
+  end
+
+  # Spec test 2
+  test "above nisab but hawl not complete: due date in Gregorian and Hijri" do
+    cash(10_000, since: 100)
+
+    category = result.category(:cash)
+    start = @today - 100
+    assert_equal :in_hawl, category.status
+    assert_equal start, category.hawl_start
+    assert_equal Zakat::HijriDate.anniversary(start), category.due_date
+    assert_equal Zakat::HijriDate.from_date(category.due_date).to_s, category.due_date_hijri.to_s
+    assert_equal 0, result.due
+    assert_equal Zakat::HijriDate.anniversary(start), result.nearest_due_date
+  end
+
+  # Spec test 3
+  test "above nisab all year: 2.5 percent" do
+    cash(10_000, since: 400)
+
+    assert_equal :due, result.category(:cash).status
+    assert_equal 250, result.due
+    assert_equal 250, result.remaining
+    assert_equal 250, result.early_payment
+  end
+
+  # Spec test 4
+  test "hawl break: dropping below nisab for one day restarts the hawl" do
+    account = cash(10_000, since: 700)
+    balance(account, 300, 8000)
+    balance(account, 299, 10_000)
+
+    category = result.category(:cash)
+    assert_equal @today - 299, category.hawl_start
+    assert_equal :in_hawl, category.status
+    assert_equal 0, result.due
+  end
+
+  test "a break after the user's hawl start date raises an alert" do
+    account = cash(10_000, since: 700)
+    balance(account, 300, 8000)
+    balance(account, 299, 10_000)
+    @profile.update!(hawl_start_date: @today - 600)
+
+    alert = result.alerts.find { |a| a.key == :hawl_broke }
+    assert_equal @today - 300, alert.params[:broke_on]
+    assert_equal @today - 299, alert.params[:new_start]
+  end
+
+  # Spec test 5
+  test "lots: mid-year salary gets its own due date and a withdrawal takes the newest lot first" do
+    account = cash(10_000, since: 500)
+    balance(account, 100, 15_000)
+    balance(account, 50, 13_000)
+
+    lots = result.category(:cash).lots
+    assert_equal [ @today - 500, @today - 100 ], lots.map(&:start_date)
+    assert_equal [ 10_000, 3000 ], lots.map(&:amount)
+    assert_equal Zakat::HijriDate.anniversary(@today - 100), lots.last.due_date
+    assert_equal 250, result.due
+  end
+
+  # Spec test 6
+  test "debts are not deducted" do
+    cash(10_000, since: 400)
+    card = account(CreditCard, nil)
+    balance(card, 400, 50_000)
+
+    assert_equal 250, result.due
+    liability = result.liabilities.find { |item| item.account == card }
+    assert_equal :liability_not_deducted, liability.rule_key
+    assert_equal 50_000, liability.balance
+  end
+
+  # Spec test 7
+  test "no combining: cash and gold each below nisab give zero even if the sum is above" do
+    cash(8000, since: 400)
+    gold = account(OtherAsset, "gold_savings")
+    setting(gold, weight_grams: 80, karat: 24)
+    balance(gold, 400, 8000)
+
+    assert_equal :below_nisab, result.category(:cash).status
+    assert_equal :below_nisab, result.category(:gold).status
+    assert_equal 0, result.due
+  end
+
+  # Spec test 8
+  test "house and personal car are exempt; shares count at 100 percent or the company percent" do
+    house = account(Property, "single_family_home")
+    car = account(Vehicle, nil)
+    shares = account(Investment, "brokerage")
+    fund = account(Investment, "mutual_fund")
+    setting(fund, company_zakatable_percent: 40)
+    [ house, car ].each { |a| balance(a, 400, 500_000) }
+    balance(shares, 400, 10_000)
+    balance(fund, 400, 10_000)
+
+    assert_equal 0, line(house).zakatable_amount
+    assert_equal 0, line(car).zakatable_amount
+    assert_equal 10_000, line(shares).zakatable_amount
+    assert_equal 4000, line(fund).zakatable_amount
+    assert_equal 350, result.due
+  end
+
+  # Spec test 9
+  test "locked retirement is exempt; withdrawable counts at its percent" do
+    locked = account(Investment, "401k")
+    open = account(Investment, "roth_ira")
+    setting(open, withdrawable: true, zakatable_percent: 60)
+    balance(locked, 400, 100_000)
+    balance(open, 400, 20_000)
+
+    assert_equal :locked_account, line(locked).rule_key
+    assert_equal 0, line(locked).zakatable_amount
+    assert_equal 12_000, line(open).zakatable_amount
+    assert_equal 300, result.due
+  end
+
+  # Spec test 10
+  test "foreign currency uses the same day's rate" do
+    euros = account(Depository, "savings", currency: "EUR")
+    balance(euros, 400, 10_000)
+    rate("EUR", 400, 1.1)
+    rate("EUR", 200, 0.5)
+    rate("EUR", 190, 1.2)
+
+    category = result.category(:cash)
+    assert_equal @today - 190, category.hawl_start, "a low rate for ten days breaks the hawl"
+    assert_equal 1.2, line(euros).fx_rate
+    assert_equal 12_000, line(euros).zakatable_amount
+  end
+
+  test "a negative balance counts as zero with a warning" do
+    cash(10_000, since: 400)
+    overdrawn = cash(-500, since: 10)
+
+    assert_equal 0, line(overdrawn).zakatable_amount
+    assert_includes line(overdrawn).notes, :negative_balance
+    assert result.alerts.any? { |a| a.key == :negative_balance && a.params[:account] == overdrawn }
+    assert_equal 250, result.due
+  end
+
+  # Spec test 13
+  test "worn jewelry is exempt; 100 g of 21k gold is 87.5 g pure and above nisab" do
+    worn = account(OtherAsset, "worn_jewelry")
+    setting(worn, weight_grams: 500, karat: 21)
+    balance(worn, 400, 50_000)
+    hoard = account(OtherAsset, "hoarded_jewelry")
+    setting(hoard, weight_grams: 100, karat: 21)
+    balance(hoard, 400, 9000)
+
+    gold = result.category(:gold)
+    assert_equal 0, line(worn).zakatable_amount
+    assert_equal 87.5, gold.wealth_today
+    assert_equal :due, gold.status
+    assert_equal 225, result.due
+  end
+
+  test "gold without a weight uses its money value at today's price" do
+    gold = account(OtherAsset, "gold_savings")
+    balance(gold, 400, 8400)
+
+    assert_equal 84, result.category(:gold).wealth_today
+    assert_equal :below_nisab, result.category(:gold).status
+    assert_includes line(gold).notes, :add_weight_for_accurate_nisab
+  end
+
+  # Spec test 14
+  test "receivable from a solvent debtor counts; from an insolvent one it does not" do
+    solvent = account(OtherAsset, "receivable")
+    insolvent = account(OtherAsset, "receivable")
+    setting(insolvent, debtor_status: "insolvent")
+    balance(solvent, 400, 10_000)
+    balance(insolvent, 400, 90_000)
+
+    assert_equal 10_000, line(solvent).zakatable_amount
+    assert_equal 0, line(insolvent).zakatable_amount
+    assert_equal 250, result.due
+  end
+
+  # Spec test 15
+  test "trade inventory below nisab mid-year but above at the hawl end is zakatable" do
+    stock = account(OtherAsset, "inventory")
+    balance(stock, 400, 10_000)
+    balance(stock, 300, 2000)
+    balance(stock, 200, 10_000)
+
+    category = result.category(:trade)
+    assert_equal :due, category.status
+    assert_equal 10_000, category.value_at_due
+    assert_equal 250, result.due
+  end
+
+  # Spec test 16
+  test "trade intent: bought for trade counts, inherited does not, personal to trade stays exempt" do
+    bought = account(Property, nil)
+    setting(bought, intent: "trade", acquisition_method: "purchase")
+    inherited = account(Property, nil)
+    setting(inherited, intent: "trade", acquisition_method: "inheritance")
+    later = account(Vehicle, nil)
+    setting(later, new_intent: "trade", intent_changed_on: @today - 400)
+    [ bought, inherited, later ].each { |a| balance(a, 400, 20_000) }
+
+    assert_equal 20_000, line(bought).zakatable_amount
+    assert_equal 0, line(inherited).zakatable_amount
+    assert_equal 0, line(later).zakatable_amount
+    assert_equal 500, result.due
+  end
+
+  test "trade intent: trade to personal stops on the change date" do
+    land = account(Property, nil)
+    setting(land, intent: "trade", acquisition_method: "purchase", new_intent: "personal", intent_changed_on: @today - 100)
+    balance(land, 400, 20_000)
+
+    assert_equal :empty, result.category(:trade).status
+    assert_equal 0, result.due
+  end
+
+  # Spec test 17
+  test "a Zakat category payment reduces the remaining amount" do
+    account = cash(10_000, since: 400)
+    zakat = @family.categories.create!(name: "Zakat", color: "#0f766e", lucide_icon: "hand-coins")
+    create_transaction(account: account, amount: 100, category: zakat, date: @today - 5)
+
+    assert_equal 250, result.due
+    assert_equal 100, result.paid
+    assert_equal 150, result.remaining
+  end
+
+  test "overpayment shows as advance credit" do
+    account = cash(10_000, since: 400)
+    zakat = @family.categories.create!(name: "Zakat", color: "#0f766e", lucide_icon: "hand-coins")
+    create_transaction(account: account, amount: 300, category: zakat, date: @today - 5)
+
+    assert_equal 0, result.remaining
+    assert_equal 50, result.advance_credit
+  end
+
+  # Spec test 19
+  test "disabled, draft and pending-deletion accounts are excluded; excluded from reports is included" do
+    cash(10_000, since: 400).update!(exclude_from_reports: true)
+    %w[disabled draft pending_deletion].each { |status| cash(100_000, since: 400).update_column(:status, status) }
+
+    assert_equal 1, result.line_items.size
+    assert_equal 250, result.due
+  end
+
+  test "missing price: no money nisab and an alert" do
+    @profile.update!(gold_price_per_gram: nil)
+    cash(10_000, since: 400)
+
+    assert_nil result.money_nisab
+    assert_equal :price_missing, result.category(:cash).status
+    assert result.alerts.any? { |a| a.key == :price_missing }
+    assert_equal 0, result.due
+  end
+
+  test "line items carry the rule, source, percent and FX rate" do
+    account = cash(10_000, since: 400)
+
+    item = line(account)
+    assert_equal :cash, item.category
+    assert_equal :cash_deposit, item.rule_key
+    assert_equal :seekersguidance_savings, item.source_key
+    assert_equal 100, item.percent
+    assert_equal 1, item.fx_rate
+  end
+
+  test "monthly breakdown covers the last 12 months" do
+    cash(10_000, since: 400)
+
+    assert_equal 12, result.monthly.size
+    assert_equal @today.beginning_of_month, result.monthly.last.month
+    assert_equal 10_000, result.monthly.last.wealth[:cash]
+  end
+
+  private
+    def result
+      Zakat::Calculator.new(user: @user, profile: @profile.reload, today: @today).result
+    end
+
+    def account(type, subtype, currency: "USD")
+      @family.accounts.create!(owner: @user, name: "#{type} #{subtype} #{SecureRandom.hex(3)}", balance: 0, currency: currency,
+                               accountable: type.new(subtype: subtype))
+    end
+
+    def cash(amount, since:)
+      account(Depository, "checking").tap { |a| balance(a, since, amount) }
+    end
+
+    # One balance row `days_ago`; later days carry it forward.
+    def balance(account, days_ago, amount)
+      Balance.create!(account: account, date: @today - days_ago, currency: account.currency, balance: amount, start_cash_balance: amount)
+    end
+
+    def setting(account, **attrs)
+      @profile.account_settings.create!(account: account, **attrs)
+    end
+
+    def rate(from, days_ago, value)
+      ExchangeRate.create!(from_currency: from, to_currency: "USD", date: @today - days_ago, rate: value)
+    end
+
+    def line(account)
+      result.line_items.find { |item| item.account == account }
+    end
+end

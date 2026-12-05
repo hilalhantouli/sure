@@ -1,0 +1,18 @@
+---
+en:
+  zakats:
+    hijri_date:
+      format: "%{day} %{month} %{year} AH"
+      months:
+        muharram: Muharram
+        safar: Safar
+        rabi_al_awwal: Rabi' al-Awwal
+        rabi_al_thani: Rabi' al-Thani
+        jumada_al_ula: Jumada al-Ula
+        jumada_al_akhirah: Jumada al-Akhirah
+        rajab: Rajab
+        shaban: Sha'ban
+        ramadan: Ramadan
+        shawwal: Shawwal
+        dhu_al_qidah: Dhu al-Qi'dah
+        dhu_al_hijjah: Dhu al-Hijjah

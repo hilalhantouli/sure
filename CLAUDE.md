@@ -11,11 +11,18 @@ A **Zakat page** in Sure that:
 3. **updates by itself** after add, edit, delete or import, including backdated records;
 4. shows a **monthly breakdown** (optional in the brief, but planned).
 
-**Source of truth: [`docs/zakat/SPEC.md`](docs/zakat/SPEC.md).** Read it fully before writing code. v1 is **Shafi'i only**. Other madhhabs come later as new `Zakat::Madhhab::*` classes.
+**Source of truth: the spec in `docs/zakat/`.** Read it before writing code:
+1. **Always** read [`docs/zakat/SPEC.md`](docs/zakat/SPEC.md) fully. It holds the shared parts: data model, engine, page, tests and general rules.
+2. Then read **only** the madhhab file you are working on in [`docs/zakat/madhhabs/`](docs/zakat/madhhabs/):
+   - `shafii.md`: Shafi'i (v1, built);
+   - `hanbali.md`: Hanbali (next);
+   - `hanafi.md`: Hanafi (later, from a teammate).
+
+   Don't read the other madhhab files unless the user asks. Each madhhab is one `Zakat::Madhhab::<Name>` class.
 
 ## Submission requirements
 - A public fork (`hilalhantouli/sure`) with a feature branch named **`feature/zakat`**, cut from `main`.
-- The branch must contain: code, migrations, Minitest tests, and **`docs/zakat.md`** (rules, sources, assumptions, limits; copy §12 of the spec and expand it).
+- The branch must contain: code, migrations, Minitest tests, and **`docs/zakat.md`** (rules, sources, assumptions, limits; copy §12 of `SPEC.md` and of the madhhab file, and expand it).
 - A 5-minute live demo. The submission window is **Saturday 2026-12-05, 8:00–10:00 AM (Asia/Hebron)**. Aim to submit early.
 
 ## Before you start: ask, don't guess
@@ -37,8 +44,8 @@ This applies to the spec, religious rulings, UI choices and anything about the c
 ## Build order (milestones)
 Do them in order. Each one ends with its tests green.
 1. **Data:** the two migrations (`zakat_profiles`, `zakat_account_settings`), the models and associations, `OtherAsset::SUBTYPES`, and the "Zakat" default category. *Ask before running `bin/rails db:migrate`.*
-2. **Rules:** `Zakat::Madhhab::Shafii`, which maps each account to a category and percent (spec §3–§4), plus unit tests.
-3. **Engine:** `Zakat::HijriDate`, `Zakat::HawlTracker` (series, hawl start, lots), `Zakat::Calculator`, and `Zakat::Result` / `LineItem` / `Lot`, plus tests 1–19 from spec §11.
+2. **Rules:** `Zakat::Madhhab::Shafii`, which maps each account to a category and percent (`madhhabs/shafii.md` §2–§4), plus unit tests.
+3. **Engine:** `Zakat::HijriDate`, `Zakat::HawlTracker` (series, hawl start, lots), `Zakat::Calculator`, and `Zakat::Result` / `LineItem` / `Lot`, plus the tests in `SPEC.md` §11 and the madhhab file §11.
 4. **Page:** routes, `ZakatsController`, `Zakat::AccountSettingsController`, views (summary cards, alerts, explanation table, categories, monthly breakdown, settings, rules and sources), the nav item, and `en.yml`.
 5. **Docs and polish:** `docs/zakat.md`, the sync banner, and empty states (no price entered, no accounts).
 6. **Pre-push checklist** (below), then push.
@@ -73,7 +80,7 @@ Do them in order. Each one ends with its tests green.
   - the "Zakat" default category;
   - the nav item;
   - routes.
-- Deduct debts, combine categories, or count worn jewelry. These are Shafi'i decisions in the spec.
+- Change a madhhab's rulings outside its own class and spec file. For Shafi'i: don't deduct debts, combine categories, or count worn jewelry (`madhhabs/shafii.md`). A new madhhab must not change Shafi'i results.
 - Commit secrets, `.env.local`, logs, or `tmp/` files.
 
 ## Git
@@ -105,7 +112,7 @@ Do them in order. Each one ends with its tests green.
 - `/zakat` shows due, paid and remaining amounts, with a per-account explanation and sources.
 - A backdated transaction changes the result after sync.
 - The monthly breakdown is visible.
-- All tests from spec §11 pass, and the full checklist is green.
+- All tests from `SPEC.md` §11 and the madhhab file §11 pass, and the full checklist is green.
 - `docs/zakat.md` is written.
 - A 5-minute demo flow is ready:
   1. Open Zakat and explain the numbers.

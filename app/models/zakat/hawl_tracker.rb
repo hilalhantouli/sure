@@ -18,6 +18,9 @@ class Zakat::HawlTracker
     end
   end
 
+  # Decimal places kept when a price or FX move is shared between lots.
+  SHARE_PRECISION = 10
+
   attr_reader :dates, :values, :nisab_values, :flows, :nisab, :rule, :today, :hawl_start_date
 
   def initialize(dates:, values:, nisab:, rule:, flows: nil, nisab_values: nil, hawl_start_date: nil)
@@ -152,13 +155,16 @@ class Zakat::HawlTracker
     end
 
     # The move is whatever is left once flows are applied, so the lots always
-    # add up to the day's wealth.
+    # add up to the day's wealth. Each share is rounded because BigDecimal keeps
+    # every digit: unrounded, the amounts grow longer each day and a multi-year
+    # walk slows to a halt. The rounding remainder is absorbed by the next day's
+    # move.
     def spread_market_move(lots, move, date)
       return if move.zero?
 
       total = lots.sum { |lot| lot[:amount] }
       if total.positive?
-        lots.each { |lot| lot[:amount] += move * lot[:amount] / total }
+        lots.each { |lot| lot[:amount] += (move * lot[:amount] / total).round(SHARE_PRECISION) }
       elsif move.positive?
         lots << new_lot(date, move)
       end
